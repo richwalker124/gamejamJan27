@@ -28,6 +28,14 @@ func _ready() -> void:
 		var tester: Node = load("res://tests/autotest.gd").new()
 		tester.set("main", self)
 		add_child(tester)
+	if "--boarsim2" in OS.get_cmdline_user_args():
+		var sim2: Node = load("res://tests/boar_sim2.gd").new()
+		sim2.set("main", self)
+		add_child(sim2)
+	elif "--boarsim" in OS.get_cmdline_user_args():
+		var sim: Node = load("res://tests/boar_sim.gd").new()
+		sim.set("main", self)
+		add_child(sim)
 	if "--shots" in OS.get_cmdline_user_args():
 		var shooter: Node = load("res://tests/shots.gd").new()
 		shooter.set("main", self)

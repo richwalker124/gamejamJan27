@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1 Alpha"
+const VERSION: String = "v0.1.1 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -120,7 +120,7 @@ var apples_per_tree_max: int = 3
 # --- Followers ---
 var follower_hunt_range: float = 14.0  # followers go after calm animals this close to them
 var follower_hunt_give_up: float = 10.0
-var follower_hunt_speed: float = 1.8  # speed multiplier while chasing (boars flee at 8.5 m/s)
+var follower_hunt_speed: float = 1.36  # chase speed multiplier: about 40% of hunts end in a kill (boars flee at 8.5 m/s)
 var sleepy_threshold: float = 25.0    # followers with less sleep than this head out of the water
 
 # --- Map ---
@@ -200,6 +200,8 @@ const DEV_SLIDERS: Array = [
 	["lion_chase_speed", "Lion chase speed (m/s)", 2.0, 15.0, 0.5],
 	["lion_aggro_range", "Lion notices you within (m)", 2.0, 40.0, 1.0],
 	["follower_hunt_range", "Followers hunt within (m)", 0.0, 40.0, 1.0],
+	["follower_hunt_speed", "Follower chase speed (x walk)", 0.5, 3.0, 0.01],
+	["boar_flee_speed", "Boar flee speed (m/s)", 2.0, 15.0, 0.1],
 	["sleepy_threshold", "Sleepy followers leave water below", 0.0, 100.0, 5.0],
 	["apple_tree_chance", "Trees with apples (next map)", 0.0, 1.0, 0.05],
 	["procreation_chance_at_100", "Birth chance per pair at 100", 0.0, 0.5, 0.005],

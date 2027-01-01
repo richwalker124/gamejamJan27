@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.1.1 Alpha (Jan 1 2027)
+- Followers now finish about 40% of the boar hunts they start (was about 90%). Their chase speed dropped from
+  1.8x to 1.36x walking speed (about 8.2 m/s, just under a fleeing boar's 8.5). Boar speed is unchanged.
+- Dev menu: sliders for follower chase speed and boar flee speed.
+- Hunt simulation added (tests/boar_sim2.gd).
+
 ## v0.1 Alpha (Jan 1 2027)
 First versioned build. Includes the first playable prototype plus:
 - Version shown in game (bottom-right, menus, window title)
