@@ -60,7 +60,10 @@ func end_of_stage() -> Dictionary:
 	## Aging, deaths from old age, and births. Returns a report for the results screen.
 	var report := {"aged_out": [], "born": []}
 	for c in alive_members():
-		c.age += randi_range(Config.age_gain_min, Config.age_gain_max)
+		if c == leader:
+			c.age += randi_range(mini(Config.age_gain_min, Config.age_gain_max), maxi(Config.age_gain_min, Config.age_gain_max))
+		else:
+			c.age += Config.npc_age_gain()
 	for c in alive_members():
 		if c.age >= Config.age_death:
 			report["aged_out"].append(c.caveman_name)

@@ -29,8 +29,11 @@ var base_procreation: float = 100.0
 var base_hp: float = 100.0
 var age_min_start: int = 10
 var age_max_start: int = 40
-var age_gain_min: int = 10
+var age_gain_min: int = 10           # your chosen caveman, per day
 var age_gain_max: int = 15
+var npc_age_gain_min: int = 5        # everyone else in the tribe, per day
+var npc_age_gain_max: int = 10
+var npc_age_low_bias: float = 2.0    # 1 = even odds across the range; higher leans toward the low end
 var age_death: int = 100
 var newborn_age: int = 10
 
@@ -135,6 +138,11 @@ const DEV_SLIDERS: Array = [
 	["club_chance_300", "Club chance at 300 tribe Int", 0.0, 1.0, 0.01],
 	["spear_chance_200", "Spear chance at 200 tribe Int", 0.0, 1.0, 0.01],
 	["spear_chance_300", "Spear chance at 300 tribe Int", 0.0, 1.0, 0.01],
+	["age_gain_min", "Leader ages per day (min)", 0.0, 30.0, 1.0],
+	["age_gain_max", "Leader ages per day (max)", 0.0, 30.0, 1.0],
+	["npc_age_gain_min", "Others age per day (min)", 0.0, 30.0, 1.0],
+	["npc_age_gain_max", "Others age per day (max)", 0.0, 30.0, 1.0],
+	["npc_age_low_bias", "Others: lean toward low end", 1.0, 5.0, 0.5],
 	["procreation_chance_at_100", "Birth chance per pair at 100", 0.0, 0.5, 0.005],
 	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 0.5, 0.005],
 	["boar_groups", "Boar groups (next map)", 0.0, 40.0, 1.0],
@@ -155,6 +163,14 @@ func weapon_chance(tribe_int: float, at_200: float, at_300: float) -> float:
 	var k: float = log(ratio) / log(1.5)
 	var c: float = at_200 * pow(tribe_int / 200.0, k)
 	return clampf(c, 0.001, weapon_chance_cap)
+
+
+func npc_age_gain() -> int:
+	## Random whole number in the non-player range, weighted toward the low end.
+	var lo: int = mini(npc_age_gain_min, npc_age_gain_max)
+	var hi: int = maxi(npc_age_gain_min, npc_age_gain_max)
+	var r: float = pow(randf(), npc_age_low_bias)
+	return mini(lo + int(floor(r * float(hi - lo + 1))), hi)
 
 
 func birth_chance(proc_a: float, proc_b: float) -> float:

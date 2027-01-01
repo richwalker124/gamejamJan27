@@ -31,7 +31,7 @@ then **Project > Export**, pick *Windows Desktop* or *Linux*, **Export Project**
 - Grab a mammoth hide: a free follower runs over, takes it and carries it home. With no free follower,
   your caveman runs home automatically. The day ends when you're home and every follower's hide is delivered.
 - Drown and the day fails: that caveman is gone for good and no hides from that day count.
-- Between days everyone ages 10-15 (dies at 100), and each man/woman pair gets one birth roll.
+- Between days your caveman ages 10-15 and everyone else 5-10, leaning low (death at 100). Each man/woman pair gets one birth roll.
 - 20 hides in camp wins (dev slider).
 
 ## Smoke test (no window)

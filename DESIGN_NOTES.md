@@ -4,7 +4,8 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
 ## From the spec
 - Stats: Int 100, Lung 100 (= 10 s air), Str 10 (melee damage), Speed/Jump 100, Procreation 100, HP 100, Sleep 200.
-  Every stat gets a bell-curve spread of up to +/-20% (extremes rare). Age starts 10-40, +10-15 per day, dies at 100.
+  Every stat gets a bell-curve spread of up to +/-20% (extremes rare). Age starts 10-40 and dies at 100. Your chosen caveman ages 10-15 per day; everyone else ages 5-10,
+  weighted toward 5 (about 41% roll 5, 9% roll 10, average about 7). All of these are dev sliders.
 - Weapons: stick +10 (10 hits), rock +5 (20 hits), club +15 (30), spear +30 (30). Sticks and rocks can be thrown
   about 30 ft; a throw costs 1 durability on impact.
 - Mushroom: +1 Speed, +1 Procreation, +1 HP, +2 Lung. Meat: +1 Str, +2 HP, +1 Speed, +3 Int, +5 Procreation.
