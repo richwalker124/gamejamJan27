@@ -43,7 +43,8 @@ func _physics_process(delta: float) -> void:
 			continue
 		var d: Vector3 = boar.position + Vector3(0, 0.45, 0) - next
 		if d.length() < 0.9:
-			boar.take_hit(damage, position)
+			var th := thrower as Caveman
+			boar.take_hit(damage, position, th != null and th.is_player)
 			_impact(next)
 			return
 	# Trees

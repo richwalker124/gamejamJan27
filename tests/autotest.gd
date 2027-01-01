@@ -23,7 +23,15 @@ func _process(delta: float) -> void:
 		1:
 			# Walk around, jump, attack, throw
 			Input.action_press("move_forward")
-			if fmod(t, 1.0) < 0.05:
+			if t > 1.0 and t < 2.5:
+				Input.action_press("sprint")
+				if fmod(t, 0.25) < 0.02:
+					var hv: Vector3 = world.player.velocity
+					hv.y = 0.0
+					print("[test] sprint t=", snappedf(t, 0.01), " speed ", snappedf(hv.length(), 0.01))
+			else:
+				Input.action_release("sprint")
+			if fmod(t, 1.0) < 0.05 and t < 1.0:
 				Input.action_press("jump")
 			else:
 				Input.action_release("jump")
@@ -89,6 +97,7 @@ func _process(delta: float) -> void:
 				print("[test] after drowning: world=", main.world, " tribe=", Game.alive_members().size(), " leader=", Game.leader)
 				# Throw test on a new day.
 				Game.leader = Game.alive_members()[0]
+				Game.leader.intel = 160.0
 				main._start_stage()
 				phase = 8
 				t = 0.0
@@ -98,6 +107,19 @@ func _process(delta: float) -> void:
 				p.held_kind = "rock"
 				p.held_dur = 20
 				p.throw_held()
+				p.held_kind = "spear"
+				p.held_dur = 30
+				p.throw_held()
+				print("[test] spear thrown, held now '", p.held_kind, "'")
+				Config.dev_boar_respawn = 1.0
+				# Kill one dev boar to check it respawns.
+				var before: int = get_tree().get_nodes_in_group("boars").size()
+				for b in get_tree().get_nodes_in_group("boars"):
+					var boar := b as Boar
+					if boar.group_id == main.world._dev_boar_group:
+						boar.take_hit(999.0, Vector3.ZERO)
+						break
+				print("[test] boars before kill ", before)
 				p.held_kind = "stick"
 				p.held_dur = 3
 				p.attack()
@@ -105,7 +127,94 @@ func _process(delta: float) -> void:
 				phase = 9
 				t = 0.0
 		9:
-			if t > 3.0:
+			if t > 3.0 and t < 3.1:
+				# Hunting: put a boar right next to a follower.
+				var w: World = main.world
+				if w.followers.size() > 0:
+					var f: Caveman = w.followers[0]
+					var b: Boar = null
+					for n in get_tree().get_nodes_in_group("boars"):
+						b = n as Boar
+						break
+					b.position = f.global_position + Vector3(2.5, 0, 0)
+					b.set_meta("tracked", true)
+					print("[test] boar placed near follower, boar hp ", b.hp)
+					phase = 10
+					t = 0.0
+				else:
+					print("[test] (no followers this run, skipping hunt test)")
+					phase = 11
+					t = 0.0
+		10:
+			if fmod(t, 1.0) < 0.02:
+				var ff: Caveman = main.world.followers[0]
+				var bb: Boar = null
+				for n in get_tree().get_nodes_in_group("boars"):
+					if (n as Boar).has_meta("tracked"):
+						bb = n
+				print("[test]   hunt t=", snappedf(t, 0.1), " state ", ff.ai_state, " held ", ff.held_kind, " boar ", (snappedf(bb.hp, 1) if bb else -1), " dist ", (snappedf(bb.global_position.distance_to(ff.global_position), 0.1) if bb else -1.0))
+			if t > 8.0:
+				var f: Caveman = main.world.followers[0]
+				print("[test] follower state after hunt ", f.ai_state, " int ", f.data.intel)
+				# Sleepy follower in the lake.
+				var lc: Vector2 = main.world.terrain.lake_center
+				f.global_position = Vector3(lc.x, main.world.terrain.height_at(lc.x, lc.y) + 0.5, lc.y)
+				f.sleep = 10.0
+				f.set_meta("start_pos", f.global_position)
+				phase = 11
+				t = 0.0
+		11:
+			if main.world.followers.size() > 0 and fmod(t, 2.0) < 0.02:
+				var ff: Caveman = main.world.followers[0]
+				print("[test]   sleepy t=", snappedf(t, 0.1), " pos ", ff.global_position, " in_water ", ff.in_water, " sleep ", snappedf(ff.sleep, 0.1), " state ", ff.ai_state)
+			if t > 12.0:
+				if main.world.followers.size() > 0:
+					var f: Caveman = main.world.followers[0]
+					print("[test] sleepy follower in_water=", f.in_water, " moved ", snappedf(f.global_position.distance_to(f.get_meta("start_pos", f.global_position)), 0.1), " hp ", snappedf(f.hp, 0.1), " asleep ", f.asleep)
+				var apples: int = 0
+				for n in get_tree().get_nodes_in_group("pickups"):
+					if (n as Pickup).kind == "apple":
+						apples += 1
+				print("[test] apples on map ", apples, " time speed ", snappedf(main.world.time_speed, 0.01), " party asleep ", main.world.party_asleep())
+				# Mountain lion next to the player.
+				var w: World = main.world
+				w.player.sleep = 150.0
+				w.player.asleep = false
+				w.player.hp = w.player.data.hp_max
+				for n in get_tree().get_nodes_in_group("boars"):
+					var b := n as Boar
+					if b.is_lion():
+						b.position = w.player.global_position + Vector3(3, 0, 0)
+						b.set_meta("lion_test", true)
+						print("[test] lion placed, lion hp ", snappedf(b.hp, 1))
+						break
+				phase = 12
+				t = 0.0
+		12:
+			if t > 5.0:
+				var w: World = main.world
+				print("[test] after 5 s with lion: player hp ", snappedf(w.player.hp, 0.1), " / ", snappedf(w.player.data.hp_max, 0.1))
+				for n in get_tree().get_nodes_in_group("boars"):
+					var b := n as Boar
+					if b.has_meta("lion_test"):
+						print("[test] lion target is player: ", b.target == w.player)
+						b.take_hit(999.0, w.player.global_position, true)
+				phase = 13
+				t = 0.0
+		13:
+			if t > 0.5:
+				var lm: int = 0
+				for n in get_tree().get_nodes_in_group("pickups"):
+					if (n as Pickup).kind == "lion_meat":
+						lm += 1
+				var before: float = main.world.player.data.strength
+				main.world.player.eat("lion_meat")
+				print("[test] lion meat on map ", lm, ", str ", snappedf(before, 0.1), " -> ", snappedf(main.world.player.data.strength, 0.1))
+				phase = 14
+				t = 0.0
+		14:
+			if t > 0.1:
+				print("[test] weapon score ", Game.weapon_score(), " club ", Game.club_chance(), " spear ", Game.spear_chance())
 				print("[test] asleep=", main.world.player.asleep, " pickups=", get_tree().get_nodes_in_group("pickups").size(), " boars=", get_tree().get_nodes_in_group("boars").size())
 				main._on_dev_action("end_stage")
 				print("[test] done. total hides=", Game.total_hides, " day=", Game.stage_number)

@@ -78,7 +78,7 @@ static func create_child(a: CavemanData, b: CavemanData) -> CavemanData:
 	c.procreation = spread((a.procreation + b.procreation) * 0.5)
 	c.hp_max = spread((a.hp_max + b.hp_max) * 0.5)
 	c.sleep_max = spread((a.sleep_max + b.sleep_max) * 0.5)
-	c.age = Config.newborn_age
+	c.age = randi_range(mini(Config.newborn_age_min, Config.newborn_age_max), maxi(Config.newborn_age_min, Config.newborn_age_max))
 	return c
 
 

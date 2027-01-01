@@ -11,6 +11,7 @@ var _last_report: Dictionary = {}
 
 func _ready() -> void:
 	randomize()
+	get_window().title = "Tribe Survival %s" % Config.VERSION
 	_setup_input()
 	ui = CanvasLayer.new()
 	ui.layer = 10
@@ -41,6 +42,7 @@ func _setup_input() -> void:
 	_key_action("move_left", [KEY_A, KEY_LEFT])
 	_key_action("move_right", [KEY_D, KEY_RIGHT])
 	_key_action("jump", [KEY_SPACE])
+	_key_action("sprint", [KEY_SHIFT])
 	_key_action("interact", [KEY_E])
 	_key_action("stats", [KEY_TAB])
 	_key_action("dev_menu", [KEY_F1])
@@ -183,6 +185,16 @@ func _make_screen() -> Control:
 	box.add_theme_constant_override("separation", 14)
 	center.add_child(box)
 	root.set_meta("box", box)
+	var ver := Label.new()
+	ver.text = Config.VERSION
+	ver.add_theme_font_size_override("font_size", 14)
+	ver.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	ver.offset_left = -220
+	ver.offset_top = -34
+	ver.offset_right = -16
+	ver.offset_bottom = -10
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	root.add_child(ver)
 	screen = root
 	return root
 
@@ -211,6 +223,7 @@ func _add_button(box: Control, text: String, cb: Callable) -> Button:
 func _show_select(subtitle: String) -> void:
 	var c := _make_screen()
 	var box: VBoxContainer = c.get_meta("box")
+	_add_label(box, "TRIBE SURVIVAL  %s" % Config.VERSION, 16)
 	_add_label(box, "CHOOSE YOUR CAVEMAN", 36)
 	_add_label(box, "%s\nTribe hides: %d / %d    Day %d next" % [subtitle, Game.total_hides, Config.hides_to_win, Game.stage_number + 1], 18)
 	var row := HBoxContainer.new()

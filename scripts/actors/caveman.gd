@@ -5,7 +5,7 @@ extends CharacterBody3D
 signal died(who: Caveman)
 signal arrived_home(who: Caveman)
 
-enum AI { FOLLOW, FETCH_ITEM, GRAB_HIDE, RETURN, DONE }
+enum AI { FOLLOW, FETCH_ITEM, GRAB_HIDE, RETURN, DONE, HUNT }
 
 var data: CavemanData
 var world: Node = null
@@ -24,16 +24,20 @@ var held_dur: int = 0
 var carrying_hide: bool = false
 var auto_return: bool = false    # player with a hide and no free carrier runs home by himself
 var home: bool = false
+var death_cause: String = "drowned"
 
 var ai_state: int = AI.FOLLOW
 var ai_target: Pickup = null
 var ai_scan: float = 0.0
+var ai_prey: Boar = null
+var ai_hunt_time: float = 0.0
 
 var facing: Vector3 = Vector3.FORWARD
 var move_dir: Vector3 = Vector3.FORWARD
 var hspeed: float = 0.0
 var attack_timer: float = 0.0
 var in_water: bool = false
+var sprinting: bool = false
 var head_under: bool = false
 
 # AI helpers
@@ -68,8 +72,10 @@ func setup(d: CavemanData, w: Node, player: bool) -> void:
 func _ready() -> void:
 	collision_layer = 2
 	collision_mask = 1
-	floor_max_angle = deg_to_rad(55.0)
-	floor_snap_length = 0.4
+	# Any hill can be climbed (just slowly); only near-vertical things like tree trunks block.
+	floor_max_angle = deg_to_rad(85.0)
+	floor_snap_length = 0.7
+	floor_constant_speed = true
 	var cs := CollisionShape3D.new()
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.4
@@ -129,7 +135,7 @@ func _ready() -> void:
 	_label.text = data.caveman_name
 	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_label.position.y = BODY_HEIGHT + 0.55
-	_label.font_size = 40
+	_label.font_size = 40 if is_player else 30
 	_label.pixel_size = 0.01
 	_label.outline_size = 10
 	_label.no_depth_test = true
@@ -166,6 +172,7 @@ func _physics_process(delta: float) -> void:
 	var want_dir := Vector3.ZERO
 	var want_jump: bool = false
 	var speed_mult: float = 1.0
+	sprinting = false
 	if not asleep:
 		if is_player:
 			if auto_return:
@@ -174,11 +181,17 @@ func _physics_process(delta: float) -> void:
 			else:
 				want_dir = _player_input_dir()
 				want_jump = Input.is_action_just_pressed("jump")
+			sprinting = Input.is_action_pressed("sprint")
+			if sprinting:
+				speed_mult = Config.sprint_mult
 		else:
 			var r: Array = _ai_think(delta)
 			want_dir = r[0]
 			speed_mult = r[1]
 			want_jump = _check_stuck(delta, want_dir)
+			# Underwater, hopping along the bottom is faster than walking (and gets a breath sooner).
+			if in_water and want_dir.length() > 0.3:
+				want_jump = true
 	elif is_player and Input.is_action_just_pressed("jump"):
 		try_force_wake()
 
@@ -226,6 +239,10 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 			var grad: Vector2 = terrain.gradient_at(global_position.x, global_position.z)
 			var grade: float = grad.dot(Vector2(dir.x, dir.z))
 			mult *= 1.0 - Config.hill_effect * clampf(grade / Config.hill_full_grade, -1.0, 1.0)
+			if grade > Config.steep_grade:
+				# Very steep: slow scramble, down to steep_min_mult on a near-cliff.
+				var t: float = clampf((grade - Config.steep_grade) / 1.4, 0.0, 1.0)
+				mult *= lerpf(1.0, Config.steep_min_mult / (1.0 - Config.hill_effect), t)
 		target = nominal * mult * minf(want_dir.length(), 1.0)
 
 	if on_floor:
@@ -233,6 +250,8 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 			move_dir = want_dir.normalized()
 			var momentum: bool = hspeed >= nominal * 0.7 and target >= nominal * 0.7
 			var rate: float = Config.momentum_accel if momentum else Config.ground_accel
+			if momentum and target > hspeed and target > nominal * 1.25:
+				rate = Config.sprint_accel   # sprinting builds up rather than snapping to full speed
 			hspeed = move_toward(hspeed, target, rate * delta)
 		else:
 			hspeed = move_toward(hspeed, 0.0, Config.ground_accel * delta)
@@ -277,6 +296,18 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 		global_position = p
 
 
+func take_damage(amount: float, cause: String) -> void:
+	if hp <= 0.0:
+		return
+	hp -= amount
+	if asleep and not exhausted:
+		_wake()   # getting mauled wakes you up
+	if hp <= 0.0:
+		death_cause = cause
+	if is_player and world:
+		world.toast("Ouch! -%d HP" % roundi(amount))
+
+
 func _update_air(delta: float) -> void:
 	var max_air: float = data.air_seconds()
 	if head_under:
@@ -284,6 +315,8 @@ func _update_air(delta: float) -> void:
 		if air <= 0.0:
 			air = 0.0
 			hp -= Config.drown_damage_per_sec * delta
+			if hp <= 0.0:
+				death_cause = "drowned"
 	else:
 		air = minf(max_air, air + Config.air_refill_per_sec * delta)
 
@@ -297,7 +330,9 @@ func _update_sleep(delta: float) -> void:
 	else:
 		sleep -= Config.sleep_drain_per_sec * delta
 		wake_grace -= delta
-		if sleep <= 0.0 and wake_grace <= 0.0:
+		# A follower still in the water holds off sleeping (down to the force-wake limit) while it swims out.
+		var holding_off: bool = not is_player and in_water and sleep > Config.force_wake_limit
+		if sleep <= 0.0 and wake_grace <= 0.0 and not holding_off:
 			asleep = true
 			exhausted = sleep <= Config.force_wake_limit
 
@@ -350,7 +385,7 @@ func attack() -> void:
 	if best == null:
 		return
 	if best is Boar:
-		(best as Boar).take_hit(damage(), global_position)
+		(best as Boar).take_hit(damage(), global_position, is_player)
 	elif best is TreeProp:
 		(best as TreeProp).take_hit(damage())
 	_use_held()
@@ -367,8 +402,12 @@ func _use_held() -> void:
 		held_dur = 0
 
 
+func can_throw() -> bool:
+	return held_kind == "stick" or held_kind == "rock" or held_kind == "spear"
+
+
 func throw_held() -> void:
-	if held_kind != "stick" and held_kind != "rock":
+	if not can_throw():
 		return
 	var p := Projectile.new()
 	p.world = world
@@ -414,6 +453,17 @@ func eat(kind: String) -> void:
 		data.hp_max += Config.mushroom_hp
 		hp += Config.mushroom_hp
 		data.lung += Config.mushroom_lung
+	elif kind == "lion_meat":
+		var g: float = Config.lion_meat_all_stats
+		data.intel += g
+		data.lung += g
+		data.strength += g
+		data.speed += g
+		data.procreation += g
+		data.hp_max += g
+		hp += g
+	elif kind == "apple":
+		data.intel += Config.apple_int
 	elif kind == "meat":
 		data.strength += Config.meat_str
 		data.hp_max += Config.meat_hp
@@ -430,6 +480,10 @@ func eat(kind: String) -> void:
 
 func _ai_think(delta: float) -> Array:
 	var player: Caveman = world.player
+	# Getting sleepy in the water: head for dry land first, whatever else is going on.
+	if in_water and sleep < Config.sleepy_threshold and ai_state != AI.DONE:
+		var dry: Vector3 = world.dry_land_near(global_position)
+		return [_steer_toward(dry), 1.2]
 	match ai_state:
 		AI.DONE:
 			return [Vector3.ZERO, 1.0]
@@ -446,6 +500,26 @@ func _ai_think(delta: float) -> Array:
 				world.toast("%s takes the hide back to camp." % data.caveman_name)
 				return [Vector3.ZERO, 1.0]
 			return [_steer_toward(player.global_position), 1.35]
+		AI.HUNT:
+			ai_hunt_time += delta
+			if ai_prey == null or not is_instance_valid(ai_prey) or ai_prey.is_queued_for_deletion() \
+					or ai_hunt_time > Config.follower_hunt_give_up \
+					or (player and player.global_position.distance_to(ai_prey.global_position) > 40.0):
+				ai_prey = null
+				ai_state = AI.FOLLOW
+				ai_scan = 1.0   # short breather before looking again (the meat gets picked up by the item scan)
+				return [Vector3.ZERO, 1.0]
+			var to: Vector3 = ai_prey.global_position - global_position
+			to.y = 0.0
+			var d: float = to.length()
+			if d > 0.1:
+				facing = to / d
+			if d < Config.attack_range:
+				attack()
+			elif can_throw() and d < Config.throw_distance and d > 4.0 and attack_timer <= 0.0:
+				attack_timer = Config.attack_cooldown
+				throw_held()
+			return [_steer_toward(ai_prey.global_position), Config.follower_hunt_speed]
 		AI.FETCH_ITEM:
 			if ai_target == null or not is_instance_valid(ai_target) or ai_target.is_queued_for_deletion():
 				ai_target = null
@@ -479,19 +553,28 @@ func _ai_think(delta: float) -> Array:
 					ai_target = p
 					ai_state = AI.FETCH_ITEM
 					return [Vector3.ZERO, 1.0]
+				var prey: Boar = world.find_follower_prey(self)
+				if prey and sleep > Config.sleepy_threshold:
+					ai_prey = prey
+					ai_hunt_time = 0.0
+					ai_state = AI.HUNT
+					return [Vector3.ZERO, 1.0]
 			var back: Vector3 = -player.facing
 			var side := Vector3(-back.z, 0, back.x)
 			var row: int = follower_slot / 2 + 1
 			var col: float = -1.0 if follower_slot % 2 == 0 else 1.0
-			var slot: Vector3 = player.global_position + back * (2.2 * float(row)) + side * col * 1.6
+			# Fan out to the sides so they don't stand between the camera and the leader.
+			var slot: Vector3 = player.global_position + back * (1.2 * float(row)) + side * col * (2.8 + float(row - 1) * 1.4)
 			var d: float = _flat_dist(slot)
 			if d < 1.2:
 				return [Vector3.ZERO, 1.0]
 			var boost: float = 1.0
 			if d > 10.0:
-				boost = 1.4
+				boost = maxf(1.4, Config.sprint_mult * 1.05)
 			elif d > 4.0:
 				boost = 1.15
+			if player.sprinting and d > 3.0:
+				boost = maxf(boost, Config.sprint_mult * 1.05)
 			return [_steer_toward(slot) * clampf(d / 3.0, 0.3, 1.0), boost]
 
 

@@ -51,9 +51,17 @@ func _ready() -> void:
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_toasts)
 
+	var ver := Label.new()
+	_outline(ver)
+	ver.text = Config.VERSION
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ver.add_theme_font_size_override("font_size", 14)
+	_place(ver, Control.PRESET_BOTTOM_RIGHT, -220, -34, -16, -10)
+	add_child(ver)
+
 	var help := Label.new()
 	_outline(help)
-	help.text = "WASD move  Space jump/wake  LMB hit  RMB throw  E pick up/eat  Tab stats  V camera  F1 dev menu"
+	help.text = "WASD move  Shift sprint  Space jump/wake  LMB hit  RMB throw  E pick up/eat  Tab stats  V camera  F1 dev menu"
 	_place(help, Control.PRESET_BOTTOM_LEFT, 16, -34, 1200, -10)
 	help.add_theme_font_size_override("font_size", 14)
 	add_child(help)
@@ -137,10 +145,10 @@ func _process(_delta: float) -> void:
 		held = "%s (%d hits left)" % [p.held_kind, p.held_dur]
 	var carriers: int = 0
 	for f in world.followers:
-		if is_instance_valid(f) and (f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM):
+		if is_instance_valid(f) and (f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM or f.ai_state == Caveman.AI.HUNT):
 			carriers += 1
 	_info.text = "Day %d   %s\nHolding: %s%s\nHides today: %d   Tribe hides: %d / %d\nFollowers free to carry: %d" % [
-		Game.stage_number, world.time_text(), held,
+		Game.stage_number, world.time_text() + ("   >> %.1fx" % world.time_speed if world.time_speed > 1.05 else ""), held,
 		"   [carrying HIDE]" if p.carrying_hide else "",
 		world.successful_hides(), Game.total_hides, Config.hides_to_win, carriers]
 
@@ -170,7 +178,6 @@ func _process(_delta: float) -> void:
 		var lines: PackedStringArray = p.data.stat_lines()
 		lines.append("")
 		lines.append("Tribe: %d members, total Int %.0f" % [Game.alive_members().size(), Game.tribe_int()])
-		lines.append("Club chance: %d%%   Spear chance: %d%%" % [
-			roundi(Config.weapon_chance(Game.tribe_int(), Config.club_chance_200, Config.club_chance_300) * 100.0),
-			roundi(Config.weapon_chance(Game.tribe_int(), Config.spear_chance_200, Config.spear_chance_300) * 100.0)])
+		lines.append("Weapon score: %.0f  (club %.1f%%, spear %.1f%%)" % [
+			Game.weapon_score(), Game.club_chance() * 100.0, Game.spear_chance() * 100.0])
 		_stats_label.text = "\n".join(lines)

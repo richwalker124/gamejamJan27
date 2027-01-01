@@ -15,9 +15,10 @@ var finished: bool = false
 var player_home: bool = false
 
 var cycle_time: float = 0.0     # 0 .. day+night
-var third_person: bool = false
+var third_person: bool = true   # default; V switches to isometric
+var time_speed: float = 1.0
 var tp_yaw: float = 0.0
-var tp_pitch: float = -0.35
+var tp_pitch: float = -0.5
 
 var rng := RandomNumberGenerator.new()
 var _pickups: Node3D
@@ -28,6 +29,7 @@ var _sun: DirectionalLight3D
 var _env: Environment
 var _boar_anchors: Array[Vector3] = []
 var _boar_targets: Array[Vector3] = []
+var _dev_boar_group: int = -1
 
 const ISO_YAW: float = PI * 0.25
 const ISO_PITCH: float = -0.6155   # true isometric, about -35.26 degrees
@@ -53,6 +55,7 @@ func start_stage(leader: CavemanData) -> void:
 	_spawn_rocks()
 	_spawn_mushrooms()
 	_spawn_boars()
+	_spawn_lions()
 	_spawn_hides()
 	_spawn_party(leader)
 	_setup_camera()
@@ -139,6 +142,14 @@ func _spawn_trees() -> void:
 		t.position = p
 		t.broken.connect(_on_tree_broken)
 		_props.add_child(t)
+		# Apples lie under some trees.
+		if rng.randf() < Config.apple_tree_chance:
+			for k in rng.randi_range(1, Config.apples_per_tree_max):
+				var a: float = rng.randf() * TAU
+				var r: float = rng.randf_range(0.8, 2.0)
+				var ap: Vector3 = terrain.ground_point(p.x + cos(a) * r, p.z + sin(a) * r)
+				if ap.y > Config.water_level:
+					spawn_pickup("apple", ap)
 
 
 func _spawn_rocks() -> void:
@@ -175,15 +186,50 @@ func _spawn_boars() -> void:
 		_boar_targets.append(anchor)
 		var n: int = rng.randi_range(3, 5)
 		for k in n:
-			var b := Boar.new()
-			b.world = self
-			b.group_id = g
-			var bp := anchor + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
-			if terrain.is_water(bp.x, bp.z):
-				bp = anchor
-			b.position = terrain.ground_point(bp.x, bp.z)
-			b.died.connect(_on_boar_died)
-			_actors.add_child(b)
+			_spawn_boar(g, anchor)
+	if Config.dev_boars_enabled:
+		# Testing group: stays near camp and every boar comes back a few seconds after it dies.
+		var anchor: Vector3 = _dev_boar_anchor()
+		_dev_boar_group = _boar_anchors.size()
+		_boar_anchors.append(anchor)
+		_boar_targets.append(anchor)
+		for k in Config.dev_boar_count:
+			_spawn_boar(_dev_boar_group, anchor)
+
+
+func _spawn_lions() -> void:
+	for i in Config.lion_count:
+		var p: Vector3 = terrain.random_dry_point(rng, Config.lion_min_from_camp)
+		var lion := Boar.new()
+		lion.species = "lion"
+		lion.world = self
+		lion.group_id = _boar_anchors.size()
+		_boar_anchors.append(p)
+		_boar_targets.append(p)
+		lion.position = p
+		lion.died.connect(_on_boar_died)
+		_actors.add_child(lion)
+
+
+func _dev_boar_anchor() -> Vector3:
+	for i in 16:
+		var a: float = TAU * float(i) / 16.0 + 0.8
+		var p := Vector3(cos(a) * 28.0, 0, sin(a) * 28.0)
+		if not terrain.is_water(p.x, p.z):
+			return terrain.ground_point(p.x, p.z)
+	return terrain.ground_point(28.0, 0.0)
+
+
+func _spawn_boar(g: int, anchor: Vector3) -> void:
+	var b := Boar.new()
+	b.world = self
+	b.group_id = g
+	var bp := anchor + Vector3(rng.randf_range(-5, 5), 0, rng.randf_range(-5, 5))
+	if terrain.is_water(bp.x, bp.z):
+		bp = anchor
+	b.position = terrain.ground_point(bp.x, bp.z)
+	b.died.connect(_on_boar_died)
+	_actors.add_child(b)
 
 
 func _spawn_hides() -> void:
@@ -292,8 +338,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if player == null:
 		return
-	var speed: float = Config.sleep_time_speedup if player.asleep else 1.0
-	_update_day_night(delta * speed)
+	# Fast-forward day/night while the whole party out today is asleep, easing in and out.
+	var want_speed: float = Config.sleep_time_speedup if party_asleep() else 1.0
+	time_speed = move_toward(time_speed, want_speed, Config.sleep_time_ease * delta)
+	_update_day_night(delta * time_speed)
 	_update_camera(delta)
 	_update_boar_anchors(delta)
 	if player_home and not finished:
@@ -312,7 +360,7 @@ func _update_camera(delta: float) -> void:
 	var target: Vector3 = player.global_position + Vector3(0, 1.0, 0)
 	if third_person:
 		var back := Vector3(sin(tp_yaw) * cos(tp_pitch), -sin(tp_pitch), cos(tp_yaw) * cos(tp_pitch))
-		var want: Vector3 = target + Vector3(0, 0.8, 0) + back * 6.0
+		var want: Vector3 = target + Vector3(0, 0.8, 0) + back * 7.5
 		var gy: float = terrain.height_at(want.x, want.z) + 0.5
 		want.y = maxf(want.y, gy)
 		_camera.global_position = _camera.global_position.lerp(want, minf(1.0, delta * 12.0))
@@ -349,6 +397,34 @@ func _update_day_night(step: float) -> void:
 		_env.fog_light_color = _env.background_color
 
 
+func party_asleep() -> bool:
+	if not player.asleep:
+		return false
+	for f in followers:
+		if is_instance_valid(f) and f.ai_state != Caveman.AI.DONE and not f.asleep:
+			return false
+	return true
+
+
+func nearest_caveman(pos: Vector3, reach: float) -> Caveman:
+	var best: Caveman = null
+	var best_d: float = reach
+	var all: Array[Caveman] = []
+	if is_instance_valid(player):
+		all.append(player)
+	for f in followers:
+		if is_instance_valid(f) and f.ai_state != Caveman.AI.DONE:
+			all.append(f)
+	for c in all:
+		if c.hp <= 0.0:
+			continue
+		var d: float = c.global_position.distance_to(pos)
+		if d < best_d:
+			best = c
+			best_d = d
+	return best
+
+
 func is_day() -> bool:
 	return cycle_time < Config.day_length
 
@@ -361,6 +437,8 @@ func time_text() -> String:
 
 func _update_boar_anchors(delta: float) -> void:
 	for g in _boar_anchors.size():
+		if g == _dev_boar_group:
+			continue
 		var a: Vector3 = _boar_anchors[g]
 		var t: Vector3 = _boar_targets[g]
 		if Vector2(a.x - t.x, a.z - t.z).length() < 2.0:
@@ -383,8 +461,8 @@ func alert_boar_group(g: int, from_pos: Vector3) -> void:
 		var boar := b as Boar
 		if boar and boar.group_id == g:
 			boar.start_flee(from_pos)
-	# The group moves its home away too.
-	if g >= 0 and g < _boar_anchors.size():
+	# The group moves its home away too (except the dev group, which stays by camp).
+	if g >= 0 and g < _boar_anchors.size() and g != _dev_boar_group:
 		var away: Vector3 = (_boar_anchors[g] - from_pos)
 		away.y = 0.0
 		_boar_targets[g] = terrain.clamp_to_map(_boar_anchors[g] + away.normalized() * 40.0)
@@ -432,10 +510,40 @@ func find_follower_item(f: Caveman) -> Pickup:
 		if p.is_holdable() and f.held_kind != "":
 			continue
 		var d: float = f.global_position.distance_to(p.global_position)
-		if d < best_d and player.global_position.distance_to(p.global_position) < 20.0:
+		var leash: float = 30.0 if p.is_edible() else 20.0
+		if d < best_d and player.global_position.distance_to(p.global_position) < leash:
 			best = p
 			best_d = d
 	return best
+
+
+func find_follower_prey(f: Caveman) -> Boar:
+	## Nearest animal a follower may hunt: calm ones, or aggressive ones only after the player attacked them.
+	var best: Boar = null
+	var best_d: float = Config.follower_hunt_range
+	for n in get_tree().get_nodes_in_group("boars"):
+		var b := n as Boar
+		if b == null or b.is_queued_for_deletion():
+			continue
+		if b.aggressive and not b.hit_by_player:
+			continue
+		var d: float = f.global_position.distance_to(b.global_position)
+		if d < best_d and player.global_position.distance_to(b.global_position) < 30.0:
+			best = b
+			best_d = d
+	return best
+
+
+func dry_land_near(from: Vector3) -> Vector3:
+	## Closest dry spot found on a few rings around a point (for sleepy swimmers).
+	for r in [5.0, 10.0, 16.0, 24.0, 36.0]:
+		for i in 12:
+			var a: float = TAU * float(i) / 12.0
+			var x: float = from.x + cos(a) * float(r)
+			var z: float = from.z + sin(a) * float(r)
+			if not terrain.is_water(x, z):
+				return terrain.ground_point(x, z)
+	return camp_position
 
 
 func add_projectile(p: Projectile) -> void:
@@ -453,7 +561,7 @@ func player_took_hide(taker: Caveman, p: Pickup) -> void:
 	for f in followers:
 		if not is_instance_valid(f):
 			continue
-		if f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM:
+		if f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM or f.ai_state == Caveman.AI.HUNT:
 			var d: float = f.global_position.distance_to(taker.global_position)
 			if d < best_d:
 				best = f
@@ -462,6 +570,7 @@ func player_took_hide(taker: Caveman, p: Pickup) -> void:
 		if best.ai_target and is_instance_valid(best.ai_target):
 			best.ai_target.claimed_by = null
 		best.ai_target = null
+		best.ai_prey = null
 		best.ai_state = Caveman.AI.GRAB_HIDE
 		toast("Got a mammoth hide! %s is coming to carry it home." % best.data.caveman_name)
 	else:
@@ -481,10 +590,20 @@ func _on_tree_broken(t: TreeProp) -> void:
 		var a: float = rng.randf() * TAU
 		var r: float = rng.randf_range(0.8, 2.2)
 		spawn_pickup("stick", terrain.ground_point(t.position.x + cos(a) * r, t.position.z + sin(a) * r))
+	for i in rng.randi_range(0, 2):
+		var a2: float = rng.randf() * TAU
+		spawn_pickup("apple", terrain.ground_point(t.position.x + cos(a2) * 1.5, t.position.z + sin(a2) * 1.5))
 
 
 func _on_boar_died(b: Boar) -> void:
-	spawn_pickup("meat", terrain.ground_point(b.position.x, b.position.z))
+	spawn_pickup("lion_meat" if b.is_lion() else "meat", terrain.ground_point(b.position.x, b.position.z))
+	if b.is_lion():
+		toast("A mountain lion is down!")
+	if b.group_id == _dev_boar_group and _dev_boar_group >= 0:
+		var g: int = _dev_boar_group
+		get_tree().create_timer(Config.dev_boar_respawn).timeout.connect(func() -> void:
+			if is_inside_tree():
+				_spawn_boar(g, _boar_anchors[g]))
 
 
 func _on_arrived_home(c: Caveman) -> void:
@@ -499,15 +618,15 @@ func _on_arrived_home(c: Caveman) -> void:
 		toast("%s brought a hide home (%d this day)." % [c.data.caveman_name, hides_this_run])
 
 
-func _on_player_died(_c: Caveman) -> void:
+func _on_player_died(c: Caveman) -> void:
 	if finished:
 		return
 	finished = true
-	stage_failed.emit("drowned")
+	stage_failed.emit(c.death_cause)
 
 
 func _on_follower_died(c: Caveman) -> void:
-	toast("%s drowned!" % c.data.caveman_name)
+	toast("%s %s!" % [c.data.caveman_name, c.death_cause])
 	Game.kill(c.data)
 	followers.erase(c)
 	c.queue_free()

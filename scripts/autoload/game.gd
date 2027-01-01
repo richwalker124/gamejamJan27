@@ -39,12 +39,26 @@ func tribe_int() -> float:
 	return t
 
 
+func weapon_score() -> float:
+	var n: int = alive_members().size()
+	if n == 0:
+		return 0.0
+	return Config.weapon_score(tribe_int() / float(n), n)
+
+
+func club_chance() -> float:
+	return Config.weapon_chance(weapon_score(), Config.club_chance_200, Config.club_chance_300)
+
+
+func spear_chance() -> float:
+	return Config.weapon_chance(weapon_score(), Config.spear_chance_200, Config.spear_chance_300)
+
+
 func roll_weapon() -> String:
 	## "spear", "club" or "" for a caveman heading out this stage.
-	var ti: float = tribe_int()
-	if randf() < Config.weapon_chance(ti, Config.spear_chance_200, Config.spear_chance_300):
+	if randf() < spear_chance():
 		return "spear"
-	if randf() < Config.weapon_chance(ti, Config.club_chance_200, Config.club_chance_300):
+	if randf() < club_chance():
 		return "club"
 	return ""
 

@@ -8,7 +8,7 @@ var is_dev_hide: bool = false
 var claimed_by: Node = null   # a follower walking over to grab it
 
 const HOLDABLE: Array = ["stick", "rock", "club", "spear"]
-const EDIBLE: Array = ["mushroom", "meat"]
+const EDIBLE: Array = ["mushroom", "meat", "apple", "lion_meat"]
 
 
 static func make(k: String, dur: int = -1) -> Pickup:
@@ -48,6 +48,8 @@ static func display_name(k: String) -> String:
 	match k:
 		"hide":
 			return "mammoth hide"
+		"lion_meat":
+			return "lion meat"
 	return k
 
 
@@ -88,6 +90,13 @@ static func build_mesh(k: String) -> MeshInstance3D:
 			stem_mat.albedo_color = Color(0.95, 0.92, 0.85)
 			stem.material_override = stem_mat
 			mi.add_child(stem)
+		"apple":
+			var m := SphereMesh.new()
+			m.radius = 0.14
+			m.height = 0.26
+			mi.mesh = m
+			mi.position.y = 0.13
+			mat.albedo_color = Color(0.8, 0.12, 0.1)
 		"meat":
 			var m := SphereMesh.new()
 			m.radius = 0.22
@@ -95,6 +104,15 @@ static func build_mesh(k: String) -> MeshInstance3D:
 			mi.mesh = m
 			mi.position.y = 0.12
 			mat.albedo_color = Color(0.7, 0.25, 0.25)
+		"lion_meat":
+			var m := SphereMesh.new()
+			m.radius = 0.28
+			m.height = 0.36
+			mi.mesh = m
+			mi.position.y = 0.15
+			mat.albedo_color = Color(0.85, 0.45, 0.2)
+			mat.emission_enabled = true
+			mat.emission = Color(0.3, 0.12, 0.02)
 		"hide":
 			var m := BoxMesh.new()
 			m.size = Vector3(1.4, 0.15, 1.0)
