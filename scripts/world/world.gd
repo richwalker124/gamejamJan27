@@ -17,6 +17,8 @@ var player_home: bool = false
 var cycle_time: float = 0.0     # 0 .. day+night
 var third_person: bool = true   # default; V switches to isometric
 var time_speed: float = 1.0
+var _cam_y: float = 0.0
+var _cam_y_init: bool = false
 var tp_yaw: float = 0.0
 var tp_pitch: float = -0.5
 
@@ -175,8 +177,21 @@ func _spawn_rocks() -> void:
 
 
 func _spawn_mushrooms() -> void:
-	for i in Config.mushroom_count:
-		spawn_pickup("mushroom", terrain.random_dry_point(rng, 10.0))
+	# Same total as before, but grown in clumps.
+	var left: int = Config.mushroom_count
+	while left > 0:
+		var c: Vector3 = terrain.random_dry_point(rng, 10.0)
+		var n: int = mini(left, rng.randi_range(Config.mushroom_clump_min, Config.mushroom_clump_max))
+		for k in n:
+			var a: float = rng.randf() * TAU
+			var r: float = sqrt(rng.randf()) * Config.mushroom_clump_radius
+			var x: float = c.x + cos(a) * r
+			var z: float = c.z + sin(a) * r
+			if terrain.is_water(x, z):
+				x = c.x
+				z = c.z
+			spawn_pickup("mushroom", terrain.ground_point(x, z))
+		left -= n
 
 
 func _spawn_boars() -> void:
@@ -282,6 +297,8 @@ func _make_caveman(d: CavemanData, is_player: bool, pos: Vector3) -> Caveman:
 
 func _setup_camera() -> void:
 	_camera = Camera3D.new()
+	# The camera moves every rendered frame itself, so it shouldn't be interpolated like physics bodies.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(_camera)
 	_camera.current = true
 	_apply_camera_mode()
@@ -339,6 +356,10 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 	# Fast-forward day/night while the whole party out today is asleep, easing in and out.
+	# Right stick turns the third-person camera.
+	if third_person:
+		tp_yaw -= Input.get_axis("look_left", "look_right") * Config.pad_look_speed * delta
+		tp_pitch = clampf(tp_pitch - Input.get_axis("look_up", "look_down") * Config.pad_look_speed * 0.7 * delta, -1.2, 0.5)
 	var want_speed: float = Config.sleep_time_speedup if party_asleep() else 1.0
 	time_speed = move_toward(time_speed, want_speed, Config.sleep_time_ease * delta)
 	_update_day_night(delta * time_speed)
@@ -357,13 +378,20 @@ func _process(delta: float) -> void:
 func _update_camera(delta: float) -> void:
 	if _camera == null or not is_instance_valid(player):
 		return
-	var target: Vector3 = player.global_position + Vector3(0, 1.0, 0)
+	# Follow the player's smoothed (interpolated) position, not the raw 60 Hz physics position,
+	# and ease the height so small bumps in the ground don't shake the view at sprint speed.
+	var pp: Vector3 = player.get_global_transform_interpolated().origin
+	if not _cam_y_init:
+		_cam_y = pp.y
+		_cam_y_init = true
+	_cam_y = lerpf(_cam_y, pp.y, minf(1.0, delta * 8.0))
+	var target: Vector3 = Vector3(pp.x, _cam_y + 1.0, pp.z)
 	if third_person:
 		var back := Vector3(sin(tp_yaw) * cos(tp_pitch), -sin(tp_pitch), cos(tp_yaw) * cos(tp_pitch))
 		var want: Vector3 = target + Vector3(0, 0.8, 0) + back * 7.5
 		var gy: float = terrain.height_at(want.x, want.z) + 0.5
 		want.y = maxf(want.y, gy)
-		_camera.global_position = _camera.global_position.lerp(want, minf(1.0, delta * 12.0))
+		_camera.global_position = want
 		_camera.look_at(target + Vector3(0, 0.8, 0), Vector3.UP)
 	else:
 		_camera.size = lerpf(_camera.size, Config.iso_zoom, minf(1.0, delta * 8.0))
@@ -457,10 +485,22 @@ func boar_group_anchor(g: int) -> Vector3:
 
 
 func alert_boar_group(g: int, from_pos: Vector3) -> void:
+	# The whole group runs the same way: from the attacker through the middle of the group.
+	var members: Array[Boar] = []
+	var center := Vector3.ZERO
 	for b in get_tree().get_nodes_in_group("boars"):
 		var boar := b as Boar
-		if boar and boar.group_id == g:
-			boar.start_flee(from_pos)
+		if boar and boar.group_id == g and not boar.is_queued_for_deletion():
+			members.append(boar)
+			center += boar.position
+	if members.is_empty():
+		return
+	center /= float(members.size())
+	var dir: Vector3 = center - from_pos
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	for boar in members:
+		boar.start_flee(from_pos, dir)
 	# The group moves its home away too (except the dev group, which stays by camp).
 	if g >= 0 and g < _boar_anchors.size() and g != _dev_boar_group:
 		var away: Vector3 = (_boar_anchors[g] - from_pos)
@@ -534,15 +574,24 @@ func find_follower_prey(f: Caveman) -> Boar:
 	return best
 
 
-func dry_land_near(from: Vector3) -> Vector3:
-	## Closest dry spot found on a few rings around a point (for sleepy swimmers).
-	for r in [5.0, 10.0, 16.0, 24.0, 36.0]:
-		for i in 12:
-			var a: float = TAU * float(i) / 12.0
+func dry_land_near(from: Vector3, toward: Vector3) -> Vector3:
+	## Nearest dry shore (for sleepy or out-of-breath swimmers). On the closest ring that has any dry
+	## ground, prefer the spot on the side they were heading to, so they don't just turn back.
+	for r in [5.0, 10.0, 16.0, 24.0, 36.0, 52.0, 72.0, 96.0, 128.0, 170.0]:
+		var best := Vector3.INF
+		var best_score: float = 1e12
+		for i in 24:
+			var a: float = TAU * float(i) / 24.0
 			var x: float = from.x + cos(a) * float(r)
 			var z: float = from.z + sin(a) * float(r)
-			if not terrain.is_water(x, z):
-				return terrain.ground_point(x, z)
+			if terrain.is_water(x, z):
+				continue
+			var score: float = Vector2(x - toward.x, z - toward.z).length()
+			if score < best_score:
+				best_score = score
+				best = terrain.ground_point(x, z)
+		if best != Vector3.INF:
+			return best
 	return camp_position
 
 

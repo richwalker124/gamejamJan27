@@ -57,6 +57,55 @@ func _setup_input() -> void:
 	_key_action("camera_toggle", [KEY_V])
 	_mouse_action("attack", MOUSE_BUTTON_LEFT)
 	_mouse_action("throw", MOUSE_BUTTON_RIGHT)
+	_setup_controller()
+
+
+func _setup_controller() -> void:
+	## Basic gamepad support, laid out for a DualShock 4 (Godot uses the standard SDL layout,
+	## so Cross = A, Circle = B, Square = X, Triangle = Y).
+	_axis_action("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_axis_action("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_axis_action("move_forward", JOY_AXIS_LEFT_Y, -1.0)
+	_axis_action("move_back", JOY_AXIS_LEFT_Y, 1.0)
+	_axis_action("look_left", JOY_AXIS_RIGHT_X, -1.0)
+	_axis_action("look_right", JOY_AXIS_RIGHT_X, 1.0)
+	_axis_action("look_up", JOY_AXIS_RIGHT_Y, -1.0)
+	_axis_action("look_down", JOY_AXIS_RIGHT_Y, 1.0)
+	_pad_button("move_forward", JOY_BUTTON_DPAD_UP)
+	_pad_button("move_back", JOY_BUTTON_DPAD_DOWN)
+	_pad_button("move_left", JOY_BUTTON_DPAD_LEFT)
+	_pad_button("move_right", JOY_BUTTON_DPAD_RIGHT)
+	_pad_button("jump", JOY_BUTTON_A)                 # Cross
+	_pad_button("attack", JOY_BUTTON_X)               # Square
+	_axis_action("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0)  # R2
+	_pad_button("throw", JOY_BUTTON_B)                # Circle
+	_pad_button("throw", JOY_BUTTON_RIGHT_SHOULDER)   # R1
+	_pad_button("interact", JOY_BUTTON_Y)             # Triangle
+	_axis_action("sprint", JOY_AXIS_TRIGGER_LEFT, 1.0)   # L2 (hold)
+	_pad_button("sprint", JOY_BUTTON_LEFT_STICK)      # L3 (hold)
+	_pad_button("camera_toggle", JOY_BUTTON_RIGHT_STICK)  # R3
+	_pad_button("stats", JOY_BUTTON_TOUCHPAD)         # touchpad click
+	_pad_button("stats", JOY_BUTTON_BACK)             # Share
+	_pad_button("dev_menu", JOY_BUTTON_START)         # Options
+	for a in ["move_left", "move_right", "move_forward", "move_back", "look_left", "look_right", "look_up", "look_down", "sprint", "attack"]:
+		InputMap.action_set_deadzone(a, 0.25)
+
+
+func _axis_action(action_name: String, axis: JoyAxis, value: float) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = value
+	InputMap.action_add_event(action_name, ev)
+
+
+func _pad_button(action_name: String, button: JoyButton) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button
+	InputMap.action_add_event(action_name, ev)
 
 
 func _key_action(action_name: String, keys: Array) -> void:
@@ -222,6 +271,7 @@ func _add_button(box: Control, text: String, cb: Callable) -> Button:
 	b.custom_minimum_size = Vector2(320, 48)
 	b.add_theme_font_size_override("font_size", 20)
 	b.pressed.connect(cb)
+	b.ready.connect(b.grab_focus)   # so a controller can press it right away
 	var row := CenterContainer.new()
 	row.add_child(b)
 	box.add_child(row)
@@ -239,8 +289,14 @@ func _show_select(subtitle: String) -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(row)
 	var members: Array[CavemanData] = Game.alive_members()
+	var first: bool = true
 	for m in members:
-		row.add_child(_caveman_card(m))
+		var card: Control = _caveman_card(m)
+		row.add_child(card)
+		if first:
+			var btn: Button = card.get_meta("button")
+			btn.ready.connect(btn.grab_focus)   # controller: d-pad to pick, Cross to choose
+			first = false
 	if members.size() > 6:
 		# Big tribes: wrap into more rows is a later job; this keeps it readable for now.
 		row.add_theme_constant_override("separation", 6)
@@ -277,6 +333,7 @@ func _caveman_card(m: CavemanData) -> Control:
 		Game.leader = m
 		_start_stage())
 	card.add_child(b)
+	card.set_meta("button", b)
 	return card
 
 

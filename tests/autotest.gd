@@ -194,6 +194,14 @@ func _process(delta: float) -> void:
 			if t > 5.0:
 				var w: World = main.world
 				print("[test] after 5 s with lion: player hp ", snappedf(w.player.hp, 0.1), " / ", snappedf(w.player.data.hp_max, 0.1))
+				# Hitstun check: hit a lion and a boar, see their stun timers.
+				for n in get_tree().get_nodes_in_group("boars"):
+					var b2 := n as Boar
+					var before_pos: Vector3 = b2.position
+					b2.take_hit(1.0, w.player.global_position, true)
+					print("[test] hit ", b2.species, ": stun ", snappedf(b2.stun_timer, 0.01), " knock ", snappedf(b2.knock_vel.length(), 0.1))
+					if b2.is_lion():
+						break
 				for n in get_tree().get_nodes_in_group("boars"):
 					var b := n as Boar
 					if b.has_meta("lion_test"):
@@ -210,9 +218,57 @@ func _process(delta: float) -> void:
 				var before: float = main.world.player.data.strength
 				main.world.player.eat("lion_meat")
 				print("[test] lion meat on map ", lm, ", str ", snappedf(before, 0.1), " -> ", snappedf(main.world.player.data.strength, 0.1))
+				# Water crossing: leader on one side of the lake, a follower on the other.
+				var w: World = main.world
+				for n in get_tree().get_nodes_in_group("boars"):
+					n.queue_free()
+				var lc: Vector2 = w.terrain.lake_center
+				var dir: Vector2 = lc.normalized()
+				var far: Vector2 = lc + dir * (w.terrain.lake_radius + 12.0)
+				var near: Vector2 = lc - dir * (w.terrain.lake_radius + 12.0)
+				for k in 20:
+					if not w.terrain.is_water(far.x, far.y):
+						break
+					far += dir * 6.0
+				for k in 20:
+					if not w.terrain.is_water(near.x, near.y):
+						break
+					near -= dir * 6.0
+				w.player.global_position = w.terrain.ground_point(far.x, far.y) + Vector3(0, 0.5, 0)
+				w.player.hp = 9999.0   # keep the leader alive for this check
+				w.player.sleep = 200.0
+				w.player.asleep = false
+				if w.followers.size() > 0:
+					var f: Caveman = w.followers[0]
+					f.global_position = w.terrain.ground_point(near.x, near.y) + Vector3(0, 0.5, 0)
+					f.sleep = 200.0
+					f.asleep = false
+					f.hp = f.data.hp_max
+					f.ai_state = Caveman.AI.FOLLOW
+					print("[test] water crossing start: follower ", snappedf(f.global_position.distance_to(w.player.global_position), 0.1), " m from leader, lake radius ", snappedf(w.terrain.lake_radius, 1))
 				phase = 14
 				t = 0.0
 		14:
+			if main.world == null:
+				print("[test]   cross: the day ended (leader died?)")
+				phase = 15
+				return
+			if main.world.followers.size() > 0 and fmod(t, 3.0) < 0.017:
+				var ff: Caveman = main.world.followers[0]
+				print("[test]   cross t=%.0f dist=%.0f y=%.1f water=%s hp=%.0f air=%.1f state=%d hs=%.1f floor=%s" % [t, ff.global_position.distance_to(main.world.player.global_position), ff.global_position.y, ff.in_water, ff.hp, ff.air, ff.ai_state, ff.hspeed, ff.is_on_floor()])
+			elif main.world.followers.is_empty() and fmod(t, 3.0) < 0.017:
+				print("[test]   cross t=%.0f no followers left (drowned?)" % t)
+			if t > 90.0 and main.world.followers.size() > 0:
+				var f: Caveman = main.world.followers[0]
+				print("[test] after 90 s: follower ", snappedf(f.global_position.distance_to(main.world.player.global_position), 0.1), " m from leader, hp ", snappedf(f.hp, 0.1), " in_water ", f.in_water)
+				phase = 15
+				t = 0.0
+			elif t > 90.0:
+				phase = 15
+		15:
+			if t > 0.1 and main.world == null:
+				get_tree().quit()
+				return
 			if t > 0.1:
 				print("[test] weapon score ", Game.weapon_score(), " club ", Game.club_chance(), " spear ", Game.spear_chance())
 				print("[test] asleep=", main.world.player.asleep, " pickups=", get_tree().get_nodes_in_group("pickups").size(), " boars=", get_tree().get_nodes_in_group("boars").size())

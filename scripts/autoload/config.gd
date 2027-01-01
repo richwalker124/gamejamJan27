@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.2 Alpha"
+const VERSION: String = "v0.1.3 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -12,14 +12,14 @@ var random_hides_per_map: int = 3
 
 # --- Day / night ---
 var day_length: float = 180.0
-var night_length: float = 120.0
+var night_length: float = 130.0      # a full sleep (about 40 s at 5/s, with the 2x fast-forward) covers about 60% of it
 var sleep_time_speedup: float = 2.0   # day/night runs this many times faster while the whole party sleeps
 var sleep_time_ease: float = 0.5      # how fast that speed-up builds (x per second), so it eases in and out
 
 # --- Sleep ---
 var sleep_base: float = 200.0
 var sleep_drain_per_sec: float = 1.0
-var sleep_regen_per_sec: float = 4.0
+var sleep_regen_per_sec: float = 5.0
 var force_wake_limit: float = -40.0   # at or below this you can't force-wake
 var force_wake_grace: float = 15.0     # seconds you stay up after a force-wake before dozing again
 
@@ -118,23 +118,33 @@ var apple_tree_chance: float = 0.45   # share of trees with apples lying under t
 var apples_per_tree_max: int = 3
 
 # --- Followers ---
+var follower_pickup_delay: float = 1.5  # followers eye an item this long before going for it
+var player_grab_zone: float = 3.0       # ...and leave alone items this close to the player
 var follower_hunt_range: float = 14.0  # followers go after calm animals this close to them
 var follower_hunt_give_up: float = 10.0
 var follower_hunt_speed: float = 1.8  # chase speed multiplier (boars flee at 8.5 m/s). 1.36 gave about 40% kills in the sim
-var sleepy_threshold: float = 25.0    # followers with less sleep than this head out of the water
+var sleepy_fraction: float = 0.08     # followers with 8% or less of their sleep meter left head out of the water
+var follower_air_fraction: float = 0.4  # ...or when their air drops to 40% (4 s of a 10 s breath)
+var follower_detour_time: float = 30.0  # after running low on air, followers walk around water this long
+var safe_breath_share: float = 0.6      # followers only swim deep water they can cross on 60% of one breath
 
 # --- Map ---
 var map_half_size: float = 360.0      # 1 minute from center to edge at walk speed
 var map_cell: float = 4.0
+var water_size_max: float = 2.0       # each map rolls lake and river size/depth between 1x and this
 var tree_count: int = 260
 var rock_cluster_count: int = 140
 var rock_min_spacing: float = 9.1     # about 30 feet, usually respected
 var mushroom_count: int = 160
+var mushroom_clump_min: int = 3
+var mushroom_clump_max: int = 8
+var mushroom_clump_radius: float = 4.0
 var boar_groups: int = 14
 var boar_hp: float = 30.0
 var boar_speed: float = 4.0
 var boar_flee_speed: float = 8.5
 var boar_flee_time: float = 6.0
+var boar_flee_avoid: float = 6.0      # fleeing boars veer away from cavemen closer than this
 var tree_hp: float = 40.0
 # Mountain lions: aggressive. They go after any caveman who gets close.
 var lion_count: int = 3
@@ -149,13 +159,23 @@ var lion_aggro_range: float = 12.0
 var lion_give_up_range: float = 35.0
 var lion_meat_all_stats: float = 2.0
 
+# Hitstun and knockback
+var boar_hitstun: float = 0.6         # longer than the 0.5 s swing cooldown, so you can hit again before it runs
+var lion_hitstun: float = 0.2         # shorter than the swing cooldown, so a lion can hit back between your swings
+var small_knockback: float = 4.0      # push speed (m/s) when a caveman hits a small creature (all current ones); about 0.4 m
+var player_hitstun: float = 0.1       # caveman frozen this long when a creature hits them
+var player_knockback: float = 15.0    # push speed (m/s) when a creature hits a caveman; about 1.5 m
+var knockback_damping: float = 10.0   # how fast the push dies out (distance = push speed / this)
+
 var dev_boars_enabled: bool = true    # testing: a boar group near camp that always respawns
 var dev_boar_respawn: float = 5.0
 var dev_boar_count: int = 4
 
 # --- Display ---
 var show_names: bool = true
+var hide_labels_through_walls: bool = false   # testing: see HIDE labels through hills and trees (next map)
 var iso_zoom: float = 28.0
+var pad_look_speed: float = 2.5       # controller right-stick camera turn speed (radians per second)
 
 ## Sliders shown in the dev menu: [property, label, min, max, step]
 const DEV_SLIDERS: Array = [
@@ -199,21 +219,34 @@ const DEV_SLIDERS: Array = [
 	["lion_attack_interval", "Lion seconds between hits", 0.3, 6.0, 0.1],
 	["lion_chase_speed", "Lion chase speed (m/s)", 2.0, 15.0, 0.5],
 	["lion_aggro_range", "Lion notices you within (m)", 2.0, 40.0, 1.0],
+	["boar_hitstun", "Boar hitstun (s)", 0.0, 2.0, 0.05],
+	["lion_hitstun", "Lion hitstun (s)", 0.0, 2.0, 0.05],
+	["small_knockback", "Knockback on small creatures", 0.0, 20.0, 0.5],
+	["player_hitstun", "Caveman hitstun when hit (s)", 0.0, 1.0, 0.05],
+	["player_knockback", "Caveman knockback when hit", 0.0, 30.0, 0.5],
+	["follower_pickup_delay", "Follower pickup delay (s)", 0.0, 10.0, 0.5],
+	["player_grab_zone", "Followers leave items this close to you (m)", 0.0, 10.0, 0.5],
 	["follower_hunt_range", "Followers hunt within (m)", 0.0, 40.0, 1.0],
 	["follower_hunt_speed", "Follower chase speed (x walk)", 0.5, 3.0, 0.01],
 	["boar_flee_speed", "Boar flee speed (m/s)", 2.0, 15.0, 0.1],
-	["sleepy_threshold", "Sleepy followers leave water below", 0.0, 100.0, 5.0],
+	["sleepy_fraction", "Followers leave water at this sleep share", 0.0, 0.5, 0.01],
+	["follower_air_fraction", "Followers leave water at this air share", 0.0, 1.0, 0.05],
+	["water_size_max", "Lakes/rivers up to this x bigger and deeper (next map)", 1.0, 3.0, 0.1],
 	["apple_tree_chance", "Trees with apples (next map)", 0.0, 1.0, 0.05],
+	["mushroom_clump_max", "Mushrooms per clump (max, next map)", 1.0, 20.0, 1.0],
+	["follower_detour_time", "Followers walk around water after low air (s)", 0.0, 120.0, 5.0],
 	["procreation_chance_at_100", "Birth chance per pair at 100", 0.0, 0.5, 0.005],
 	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 0.5, 0.005],
 	["boar_groups", "Boar groups (next map)", 0.0, 40.0, 1.0],
 	["iso_zoom", "Isometric zoom", 10.0, 80.0, 1.0],
+	["pad_look_speed", "Controller look speed", 0.5, 8.0, 0.1],
 ]
 
 const DEV_TOGGLES: Array = [
 	["show_names", "Show names over heads"],
 	["dev_hide_enabled", "Dev hide next to camp (next map)"],
 	["dev_boars_enabled", "Respawning boars near camp (next map)"],
+	["hide_labels_through_walls", "See HIDE labels through walls (next map)"],
 ]
 
 

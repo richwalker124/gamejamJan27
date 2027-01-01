@@ -3,7 +3,7 @@
 Caveman tribe survival game for the Asmongold AI Game Jam (Jan 2027). Built in **Godot 4.8** (GDScript).
 Placeholder art: capsules ("pills") in caveman colors, names over heads. No sound yet.
 
-**Current version: v0.1.2 Alpha** (shown bottom-right in game, on every menu and in the window title). See CHANGELOG.md.
+**Current version: v0.1.3 Alpha** (shown bottom-right in game, on every menu and in the window title). See CHANGELOG.md.
 
 ## Run it
 1. Open Godot 4.8, **Import**, pick this folder's `project.godot`.
@@ -28,6 +28,20 @@ then **Project > Export**, pick *Windows Desktop* or *Linux*, **Export Project**
 | Mouse wheel | Zoom (isometric) |
 | F1 | Dev menu (sliders, toggles, test buttons) |
 | Esc | Free / recapture the mouse in third person |
+
+## Controller (DS4)
+| Button | Action |
+|---|---|
+| Left stick / d-pad | Move |
+| Right stick | Look (third person) |
+| Cross | Jump / wake; press buttons in menus |
+| Square or R2 | Hit |
+| Circle or R1 | Throw |
+| Triangle | Pick up / eat |
+| L2 or L3 (hold) | Sprint |
+| R3 | Switch camera |
+| Touchpad or Share | Stats |
+| Options | Dev menu (sliders need a mouse) |
 
 ## How a day works
 - Pick a caveman. You keep them until they die.

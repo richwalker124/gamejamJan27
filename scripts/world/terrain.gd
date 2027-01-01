@@ -12,6 +12,7 @@ var hilliness: PackedFloat32Array = PackedFloat32Array()  # 0 prairie .. 1 hills
 var lake_center: Vector2 = Vector2.ZERO
 var lake_radius: float = 50.0
 var river_points: Array[Vector2] = []
+var river_depth: float = 2.6
 
 const CAMP_RADIUS: float = 18.0
 const CAMP_HEIGHT: float = 3.0
@@ -59,10 +60,13 @@ func generate(seed_value: int) -> void:
 
 	# One lake, not too close to camp.
 	var ang: float = rng.randf() * TAU
+	# Size and depth roll between 1x and Config.water_size_max (2x by default).
+	var lake_scale: float = rng.randf_range(1.0, maxf(Config.water_size_max, 1.0))
+	lake_radius = rng.randf_range(40.0, 70.0) * lake_scale
 	var dist: float = rng.randf_range(half * 0.3, half * 0.65)
+	dist = clampf(maxf(dist, lake_radius + 55.0), 0.0, half - lake_radius * 0.5)   # keep camp dry
 	lake_center = Vector2(cos(ang), sin(ang)) * dist
-	lake_radius = rng.randf_range(40.0, 70.0)
-	_carve_bowl(lake_center, lake_radius, -7.0)
+	_carve_bowl(lake_center, lake_radius, -7.0 * rng.randf_range(1.0, maxf(Config.water_size_max, 1.0)))
 
 	# A river that wanders out of the lake toward the map edge, and most of the time
 	# continues out the other side too (rivers like to keep going).
@@ -123,7 +127,9 @@ func _make_river(rng: RandomNumberGenerator, start: Vector2, heading: float) -> 
 	var p: Vector2 = start
 	var h: float = heading
 	var step: float = 4.0
-	var width: float = rng.randf_range(5.0, 8.0)
+	var river_scale: float = rng.randf_range(1.0, maxf(Config.water_size_max, 1.0))
+	var width: float = rng.randf_range(5.0, 8.0) * river_scale
+	river_depth = 2.6 * river_scale
 	for n in 400:
 		h += rng.randf_range(-0.18, 0.18)
 		# Keep rivers away from camp.
@@ -151,7 +157,7 @@ func _stamp_river(center: Vector2, width: float) -> void:
 			var idx: int = j * res + i
 			var target: float
 			if d < width:
-				target = -2.6 * (1.0 - (d / width) * 0.5)
+				target = -river_depth * (1.0 - (d / width) * 0.5)
 			else:
 				# Valley walls: blend from bank height back to the land.
 				var t: float = (d - width) / width

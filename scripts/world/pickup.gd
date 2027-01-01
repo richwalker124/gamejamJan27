@@ -156,7 +156,7 @@ func _ready() -> void:
 		l.outline_size = 8
 		l.font_size = 48
 		l.pixel_size = 0.012
-		l.no_depth_test = true
+		l.no_depth_test = Config.hide_labels_through_walls
 		add_child(l)
 
 

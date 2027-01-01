@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.3 Alpha (Jan 1 2027)
+- Hitstun: boars 0.6 s (you can swing again before they run), lions 0.2 s (they can hit back between swings).
+  Creatures hitting a caveman: 0.1 s stun and a push of about 1.5 m. Cavemen hitting small creatures push them about 0.4 m.
+- Camera shake fixed: the camera now follows the smoothed (interpolated) position every rendered frame, and the
+  physics bodies are interpolated between the 60 physics ticks. Before, the camera redrew every frame but the caveman only
+  moved 60 times a second, so on a fast monitor the view and the name labels jittered, worst at sprint speed.
+- HIDE labels no longer show through hills and trees (dev toggle to see them through walls).
+- Followers walk straight through water. They were steering around it (and along rivers, sometimes forever).
+  They walk around only when the deep part is too long for one breath, or for 30 s after nearly drowning.
+  In the water they head for shore only at 8% sleep or 40% air.
+- Fixed: repeated underwater hops stacked into a speed boost (up to 17 m/s); now capped.
+- Lakes and rivers roll between 1x and 2x size and depth each map (slider).
+- Sleep recovers 5 per second; night is 130 s so a full sleep covers about 60% of it with the 2x fast-forward.
+- Mushrooms grow in clumps of 3-8 (same total).
+- Boar groups flee together in one direction, veering away from any caveman within 6 m.
+- Followers wait 1.5 s before going for an item and leave items within 3 m of you alone.
+- Basic controller support (DS4 layout).
+
 ## v0.1.2 Alpha (Jan 1 2027)
 - Follower chase speed back to 1.8x walking speed (as in v0.1 Alpha); boars still flee at 8.5 m/s.
   The chase and flee speed sliders stay in the dev menu. In the hunt sim, 1.8x finishes about 90% of hunts

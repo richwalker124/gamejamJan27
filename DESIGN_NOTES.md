@@ -1,4 +1,4 @@
-# Design notes (v0.1.2 Alpha, Jan 1 2027)
+# Design notes (v0.1.3 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
@@ -38,7 +38,7 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Mountain lions: 3 per map, at least 90 m from camp, roaming alone. 120 HP (+/-20%), 10-15 damage every 2 s.
   They notice cavemen within 12 m and chase at 7.5 m/s (faster than walking, slower than sprinting), give up past 35 m,
   and turn on whoever hits them. Lion meat gives +2 to Int, Lung, Str, Speed, Procreation and HP.
-- Sleep regen is 4 per second. Day/night fast-forwards to 2x only while the whole party out that day is asleep
+- Sleep regen is 5 per second (night 130 s, so a full sleep of about 40 s covers about 60% of the night at 2x). Day/night fast-forwards to 2x only while the whole party out that day is asleep
   (followers already home don't count), easing up and back down at 0.5x per second. It replaces the old
   "player asleep = 2x" rule. Only the day/night clock speeds up; everything else runs at normal speed.
 - A boar group of 4 lives about 28 m from camp and each boar comes back 5 s after dying (testing; toggle in dev menu).
@@ -55,3 +55,10 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 ## Known rough edges
 - Big tribes (7+) squeeze onto one row of the select screen.
 - The map edge is a wall of hills plus an invisible fence.
+
+## v0.1.3 additions
+- Hitstun: boars 0.6 s, lions 0.2 s; cavemen hit by a creature 0.1 s with a ~1.5 m push; small creatures pushed ~0.4 m.
+- Water: cavemen walk through it. Followers detour around deep water longer than 60% of one breath, and for 30 s after
+  nearly drowning. In water they leave only at 8% sleep or 40% air. Lakes/rivers roll 1x-2x size and depth.
+- Mushrooms in clumps of 3-8 within 4 m. Boar groups flee together. Followers wait 1.5 s before grabbing items and
+  ignore items within 3 m of the player.

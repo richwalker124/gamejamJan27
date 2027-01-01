@@ -38,6 +38,14 @@ var hspeed: float = 0.0
 var attack_timer: float = 0.0
 var in_water: bool = false
 var sprinting: bool = false
+var stun_timer: float = 0.0
+var detour_timer: float = 0.0   # set after nearly drowning: walk around water for a while
+var _detour_sign: float = 1.0
+var _eyed_item: Pickup = null
+var _eyed_time: float = 0.0
+var _deep_check_timer: float = 0.0
+var _deep_check_result: bool = false
+var knock_vel: Vector3 = Vector3.ZERO
 var head_under: bool = false
 
 # AI helpers
@@ -168,12 +176,16 @@ func _physics_process(delta: float) -> void:
 		died.emit(self)
 		return
 	attack_timer -= delta
+	detour_timer -= delta
 
 	var want_dir := Vector3.ZERO
 	var want_jump: bool = false
 	var speed_mult: float = 1.0
 	sprinting = false
-	if not asleep:
+	var stunned: bool = stun_timer > 0.0
+	if stunned:
+		stun_timer -= delta
+	if not asleep and not stunned:
 		if is_player:
 			if auto_return:
 				want_dir = _steer_toward(world.camp_position)
@@ -197,7 +209,7 @@ func _physics_process(delta: float) -> void:
 
 	_move(delta, terrain, want_dir, want_jump, speed_mult)
 
-	if is_player and not asleep and not auto_return:
+	if is_player and not asleep and not auto_return and not stunned:
 		if Input.is_action_just_pressed("attack"):
 			attack()
 		if Input.is_action_just_pressed("throw"):
@@ -272,7 +284,9 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 			var jv: float = Config.jump_velocity * data.speed / 100.0
 			if in_water:
 				jv *= Config.water_jump_mult
-				hspeed = maxf(hspeed, nominal) * Config.water_jump_push
+				# One push per hop, capped so repeated hops can't stack into a speed boost.
+				hspeed = maxf(hspeed, nominal * Config.water_jump_push)
+				hspeed = minf(hspeed, maxf(target, nominal) * Config.water_jump_push)
 			vy = jv
 	else:
 		if in_water:
@@ -281,7 +295,8 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 		else:
 			vy -= Config.gravity * delta
 
-	velocity = move_dir * hspeed + Vector3.UP * vy
+	velocity = move_dir * hspeed + Vector3.UP * vy + knock_vel
+	knock_vel *= exp(-Config.knockback_damping * delta)
 	if hspeed > 0.3:
 		facing = move_dir
 	move_and_slide()
@@ -296,10 +311,16 @@ func _move(delta: float, terrain: Terrain, want_dir: Vector3, want_jump: bool, s
 		global_position = p
 
 
-func take_damage(amount: float, cause: String) -> void:
+func take_damage(amount: float, cause: String, from_pos: Vector3 = Vector3.INF) -> void:
 	if hp <= 0.0:
 		return
 	hp -= amount
+	stun_timer = Config.player_hitstun
+	if from_pos != Vector3.INF:
+		var away: Vector3 = global_position - from_pos
+		away.y = 0.0
+		if away.length() > 0.01:
+			knock_vel = away.normalized() * Config.player_knockback
 	if asleep and not exhausted:
 		_wake()   # getting mauled wakes you up
 	if hp <= 0.0:
@@ -480,10 +501,20 @@ func eat(kind: String) -> void:
 
 func _ai_think(delta: float) -> Array:
 	var player: Caveman = world.player
-	# Getting sleepy in the water: head for dry land first, whatever else is going on.
-	if in_water and sleep < Config.sleepy_threshold and ai_state != AI.DONE:
-		var dry: Vector3 = world.dry_land_near(global_position)
-		return [_steer_toward(dry), 1.2]
+	# In the water, only head for shore when nearly asleep (8% sleep) or running out of air.
+	if in_water and ai_state != AI.DONE:
+		var sleepy: bool = sleep <= data.sleep_max * Config.sleepy_fraction
+		var air_low: bool = air <= data.air_seconds() * Config.follower_air_fraction
+		if air_low:
+			if detour_timer <= 0.0:
+				_detour_sign = 1.0 if randf() < 0.5 else -1.0   # pick a side of the lake and stick to it
+			detour_timer = Config.follower_detour_time
+		if sleepy or air_low:
+			var goal: Vector3 = world.camp_position
+			if ai_state != AI.RETURN and player and is_instance_valid(player):
+				goal = player.global_position
+			var dry: Vector3 = world.dry_land_near(global_position, goal)
+			return [_steer_toward(dry), 1.2]
 	match ai_state:
 		AI.DONE:
 			return [Vector3.ZERO, 1.0]
@@ -548,13 +579,22 @@ func _ai_think(delta: float) -> Array:
 			if ai_scan <= 0.0:
 				ai_scan = 0.5
 				var p: Pickup = world.find_follower_item(self)
-				if p:
+				# Give the player first pick: a follower only goes for an item after eyeing it for a moment,
+				# and leaves alone anything right next to the player.
+				if p != _eyed_item:
+					_eyed_item = p
+					_eyed_time = 0.0
+				elif p:
+					_eyed_time += 0.5
+				if p and _eyed_time >= Config.follower_pickup_delay \
+						and p.global_position.distance_to(player.global_position) > Config.player_grab_zone:
 					p.claimed_by = self
 					ai_target = p
 					ai_state = AI.FETCH_ITEM
+					_eyed_item = null
 					return [Vector3.ZERO, 1.0]
 				var prey: Boar = world.find_follower_prey(self)
-				if prey and sleep > Config.sleepy_threshold:
+				if prey and sleep > data.sleep_max * Config.sleepy_fraction:
 					ai_prey = prey
 					ai_hunt_time = 0.0
 					ai_state = AI.HUNT
@@ -587,20 +627,52 @@ func _steer_toward(target: Vector3) -> Vector3:
 	if to.length() < 0.1:
 		return Vector3.ZERO
 	var dir: Vector3 = to.normalized()
-	var terrain: Terrain = world.terrain
 	if _sidestep > 0.0:
 		dir = dir.rotated(Vector3.UP, _sidestep_sign * PI * 0.5)
-	# Walk around water if we're on dry land.
-	if not in_water:
-		var look: float = 4.0
+	# Normally straight through water. Walk around it instead when the deep part ahead is longer than
+	# one breath can cover, or for a while after nearly drowning.
+	if not head_under and (not is_player or auto_return):
+		var look: float = 5.0
 		var ahead: Vector3 = global_position + dir * look
-		if terrain.is_water(ahead.x, ahead.z) and not terrain.is_water(target.x, target.z):
-			for a in [0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0]:
-				var d2: Vector3 = dir.rotated(Vector3.UP, float(a))
+		if _is_deep(ahead) and (detour_timer > 0.0 or _deep_water_too_long(dir, target)):
+			for a in [0.5, 1.0, 1.5, 2.0, 2.5, -0.5, -1.0, -1.5, -2.0, -2.5]:
+				var d2: Vector3 = dir.rotated(Vector3.UP, float(a) * _detour_sign)
 				var p2: Vector3 = global_position + d2 * look
-				if not terrain.is_water(p2.x, p2.z):
+				if not _is_deep(p2):
 					return d2
+	# Cavemen walk straight through water (slowly, hopping along the bottom) rather than around it.
 	return dir
+
+
+func _is_deep(p: Vector3) -> bool:
+	## Water deep enough to be over a caveman's head.
+	return world.terrain.height_at(p.x, p.z) < Config.water_level - HEAD_HEIGHT
+
+
+func _deep_water_too_long(dir: Vector3, target: Vector3) -> bool:
+	## Looks along the way ahead for water too deep to breathe in, and compares its length with how far
+	## one breath gets you (hopping along the bottom). Cached for a second.
+	_deep_check_timer -= get_physics_process_delta_time()
+	if _deep_check_timer > 0.0:
+		return _deep_check_result
+	_deep_check_timer = 1.0
+	var total: float = Vector2(target.x - global_position.x, target.z - global_position.z).length()
+	var step: float = 4.0
+	var run: float = 0.0
+	var longest: float = 0.0
+	var d: float = step
+	while d < minf(total, 300.0):
+		var p: Vector3 = global_position + dir * d
+		if _is_deep(p):
+			run += step
+			longest = maxf(longest, run)
+		else:
+			run = 0.0
+		d += step
+	var swim_speed: float = Config.walk_speed * data.speed / 100.0 * Config.water_move_mult * Config.water_jump_push
+	var one_breath: float = data.air_seconds() * swim_speed * Config.safe_breath_share
+	_deep_check_result = longest > one_breath
+	return _deep_check_result
 
 
 func _check_stuck(delta: float, want_dir: Vector3) -> bool:
