@@ -42,25 +42,26 @@ func _process(delta: float) -> void:
 				phase = 3
 				t = 0.0
 		3:
-			if t > 6.0:
+			# Keep grabbing the dev hide whenever hands are free, until nobody is left to carry.
+			var p: Caveman = world.player
+			if not p.carrying_hide and not p.auto_return and fmod(t, 0.5) < 0.02:
+				p.global_position = world.terrain.ground_point(world.camp_position.x + 6.0, world.camp_position.z + 5.0) + Vector3(0, 0.5, 0)
+				var h: Pickup = world.nearest_pickup(p.global_position, 3.0, p)
+				if h and h.kind == "hide":
+					p.take_pickup(h)
+			if p.auto_return:
 				var states: Array = []
 				for f in world.followers:
 					states.append(f.ai_state)
-				print("[test] follower states ", states, " hides today ", world.hides_this_run)
-				# Grab the hide three more times to use up carriers.
-				for i in 4:
-					var p: Caveman = world.player
-					if p.auto_return:
-						break
-					p.global_position = world.terrain.ground_point(world.camp_position.x + 6.0, world.camp_position.z + 5.0) + Vector3(0, 0.5, 0)
-					p.carrying_hide = false
-					var h: Pickup = world.nearest_pickup(p.global_position, 3.0, p)
-					if h and h.kind == "hide":
-						p.take_pickup(h)
+				print("[test] auto-return started after ", snappedf(t, 0.1), "s, follower states ", states, " delivered ", world.hides_this_run)
+				phase = 4
+				t = 0.0
+			elif t > 40.0:
+				print("[test] FAIL: auto-return never started")
 				phase = 4
 				t = 0.0
 		4:
-			if t > 20.0 or world == null:
+			if world == null or t > 30.0:
 				print("[test] day1 over? world=", main.world, " total hides=", Game.total_hides)
 				if main.world:
 					var p: Caveman = main.world.player
