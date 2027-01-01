@@ -1,0 +1,16 @@
+# Changelog
+
+## v0.1 Alpha (Jan 1 2027)
+First versioned build. Includes the first playable prototype plus:
+- Version shown in game (bottom-right, menus, window title)
+- Third-person camera by default (V for isometric)
+- Shift to sprint (1.5x, builds up)
+- Any hill can be climbed, slowly on steep ones
+- Spears can be thrown
+- Weapon odds from average Int x tribe size (rare until about 12 members)
+- Newborns start at age 10-15; non-player tribesmen age 5-10 per day, leaning low
+- Apples (+1 Int) under trees
+- Followers hunt boars and eat the meat; sleepy followers get out of the water
+- Mountain lions (aggressive) that drop lion meat (+2 all stats)
+- Sleep recharges 4 per second; time fast-forwards (easing to 2x) only when the whole party sleeps
+- Respawning boar group near camp for testing

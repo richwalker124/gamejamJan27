@@ -1,4 +1,4 @@
-# Design notes (v0.1, Jan 1 2027)
+# Design notes (v0.1 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
@@ -12,7 +12,7 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Boars in groups of 3-5; they never fight back and the group runs when one is hit. Trees drop 2-5 sticks.
 - Rocks in bunches of 1-3 (3 is rare), usually 30 ft apart.
 - 3 random hides per map plus a dev hide next to camp that respawns instantly.
-- Day 180 s, night 120 s. Sleep drains 1/s; at 0 you sleep, regain 3/s, and day/night runs 2x while the player sleeps.
+- Day 180 s, night 120 s. Sleep drains 1/s; at 0 you sleep (see below for regen and fast-forward).
   Force-wake with Space unless sleep is at or below -40 (slider).
 - Drowning: 2 HP/s once air runs out. No fall damage. Cavemen can't swim: they sink, move at half speed,
   and jumping underwater pushes them forward.
@@ -20,11 +20,29 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Map: about 1 minute from center to edge at normal speed (720 m square), flat water level, one lake,
   a river (usually continuing out both sides of the lake), hills and prairie. New map every day.
 - Birth chance per man/woman pair: 3% with both at 100 procreation, 8% with both at 200 (straight line, no cap).
-- Weapon chance from tribe Int: club 20% at 200 and 50% at 300, spear 5% at 200 and 20% at 300, smooth curve, never 0.
+- Weapon chance uses a **weapon score = average tribe Int x tribe size / 6**. So a 12-member tribe at 100 average Int
+  scores 200: club 20%, spear 5%. 18 members score 300: club 50%, spear 20%. Below 200 the odds drop steeply, so a
+  starting tribe of 4-6 sits around 0.3-1.3% for a club (real luck), 8 members about 4%, 10 members about 10%.
+  Smarter tribes get there sooner (10 members at 120 Int also score 200). Divisor and steepness are dev sliders.
+- Newborns start at age 10-15 (young end of the 10-40 starting range).
+- Sprint (Shift): 1.5x speed, builds up at 4 m/s per second. Followers speed up to keep pace.
+- Any hill can be climbed. Past a slope of 0.6 rise per meter you slow further, down to 30% speed on a near-cliff.
+- Apples: +1 Int. They lie under about 45% of trees (1-3 each), and a broken tree drops 0-2 more.
+- Followers hunt calm animals (boars) within 14 m, throw what they hold, and eat the meat. They only go after
+  aggressive animals (lions) once the player has hit that animal. They stay within about 40 m of you while hunting.
+- Sleepy followers (sleep under 25) head for the nearest dry land if they're in water, hop along the bottom, and
+  hold off falling asleep until they're out (unless they hit the -40 limit).
+- Mountain lions: 3 per map, at least 90 m from camp, roaming alone. 120 HP (+/-20%), 10-15 damage every 2 s.
+  They notice cavemen within 12 m and chase at 7.5 m/s (faster than walking, slower than sprinting), give up past 35 m,
+  and turn on whoever hits them. Lion meat gives +2 to Int, Lung, Str, Speed, Procreation and HP.
+- Sleep regen is 4 per second. Day/night fast-forwards to 2x only while the whole party out that day is asleep
+  (followers already home don't count), easing up and back down at 0.5x per second. It replaces the old
+  "player asleep = 2x" rule. Only the day/night clock speeds up; everything else runs at normal speed.
+- A boar group of 4 lives about 28 m from camp and each boar comes back 5 s after dying (testing; toggle in dev menu).
 
 ## Calls made where the spec left room (easy to change)
 - Pairs: men and women are paired at random each night, one roll per pair (so 2+2 gives two rolls).
-  A baby averages its two parents' stats, then gets the spread. Babies join at age 10.
+  A baby averages its two parents' stats, then gets the spread. Babies join at age 10-15.
 - Weapon rolls happen for the leader and each follower at the start of each day. Spear is rolled first, then club.
 - Followers keep stats they gained even when the day fails; only the hides are lost.
 - Hitting: nearest boar or tree in front within about 2.2 m, 0.5 s cooldown. Held weapons lose 1 durability per hit that lands.
@@ -32,7 +50,5 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Walking around water: followers and the auto-run home steer around lakes and rivers when they can.
 
 ## Known rough edges
-- Tribe Int is the sum of everyone, so a starting tribe of 4-6 already has 400-600, which puts club and spear chances
-  near the 95% cap from day 1.
 - Big tribes (7+) squeeze onto one row of the select screen.
 - The map edge is a wall of hills plus an invisible fence.
