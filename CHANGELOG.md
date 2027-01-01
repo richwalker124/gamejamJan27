@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.4 Alpha (Jan 1 2027)
+- Follower pickup delay 0.5 s (was 1.5 s). They still leave items within 3 m of you alone.
+- Full-game simulation script (tests/run_sim.gd).
+
 ## v0.1.3 Alpha (Jan 1 2027)
 - Hitstun: boars 0.6 s (you can swing again before they run), lions 0.2 s (they can hit back between swings).
   Creatures hitting a caveman: 0.1 s stun and a push of about 1.5 m. Cavemen hitting small creatures push them about 0.4 m.

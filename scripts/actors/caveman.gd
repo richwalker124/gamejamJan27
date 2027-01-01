@@ -38,6 +38,7 @@ var hspeed: float = 0.0
 var attack_timer: float = 0.0
 var in_water: bool = false
 var sprinting: bool = false
+var bot_target: Node3D = null   # testing only: a scripted player walks here instead of reading input
 var stun_timer: float = 0.0
 var detour_timer: float = 0.0   # set after nearly drowning: walk around water for a while
 var _detour_sign: float = 1.0
@@ -189,6 +190,9 @@ func _physics_process(delta: float) -> void:
 		if is_player:
 			if auto_return:
 				want_dir = _steer_toward(world.camp_position)
+				want_jump = _check_stuck(delta, want_dir)
+			elif bot_target != null and is_instance_valid(bot_target):
+				want_dir = _steer_toward(bot_target.global_position)
 				want_jump = _check_stuck(delta, want_dir)
 			else:
 				want_dir = _player_input_dir()
@@ -631,7 +635,7 @@ func _steer_toward(target: Vector3) -> Vector3:
 		dir = dir.rotated(Vector3.UP, _sidestep_sign * PI * 0.5)
 	# Normally straight through water. Walk around it instead when the deep part ahead is longer than
 	# one breath can cover, or for a while after nearly drowning.
-	if not head_under and (not is_player or auto_return):
+	if not head_under and (not is_player or auto_return or bot_target != null):
 		var look: float = 5.0
 		var ahead: Vector3 = global_position + dir * look
 		if _is_deep(ahead) and (detour_timer > 0.0 or _deep_water_too_long(dir, target)):

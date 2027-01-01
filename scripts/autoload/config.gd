@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.3 Alpha"
+const VERSION: String = "v0.1.4 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -118,7 +118,7 @@ var apple_tree_chance: float = 0.45   # share of trees with apples lying under t
 var apples_per_tree_max: int = 3
 
 # --- Followers ---
-var follower_pickup_delay: float = 1.5  # followers eye an item this long before going for it
+var follower_pickup_delay: float = 0.5  # followers eye an item this long before going for it
 var player_grab_zone: float = 3.0       # ...and leave alone items this close to the player
 var follower_hunt_range: float = 14.0  # followers go after calm animals this close to them
 var follower_hunt_give_up: float = 10.0

@@ -1,4 +1,4 @@
-# Design notes (v0.1.3 Alpha, Jan 1 2027)
+# Design notes (v0.1.4 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
@@ -60,5 +60,5 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Hitstun: boars 0.6 s, lions 0.2 s; cavemen hit by a creature 0.1 s with a ~1.5 m push; small creatures pushed ~0.4 m.
 - Water: cavemen walk through it. Followers detour around deep water longer than 60% of one breath, and for 30 s after
   nearly drowning. In water they leave only at 8% sleep or 40% air. Lakes/rivers roll 1x-2x size and depth.
-- Mushrooms in clumps of 3-8 within 4 m. Boar groups flee together. Followers wait 1.5 s before grabbing items and
+- Mushrooms in clumps of 3-8 within 4 m. Boar groups flee together. Followers wait 0.5 s before grabbing items and
   ignore items within 3 m of the player.
