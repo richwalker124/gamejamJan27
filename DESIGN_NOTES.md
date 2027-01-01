@@ -1,4 +1,4 @@
-# Design notes (v0.1.1 Alpha, Jan 1 2027)
+# Design notes (v0.1.2 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
@@ -30,8 +30,9 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Apples: +1 Int. They lie under about 45% of trees (1-3 each), and a broken tree drops 0-2 more.
 - Followers hunt calm animals (boars) within 14 m, throw what they hold, and eat the meat. They only go after
   aggressive animals (lions) once the player has hit that animal. They stay within about 40 m of you while hunting.
-  They chase at 1.36x walking speed, a little slower than a fleeing boar, so about 40% of hunts end in a kill
-  (measured over 240 simulated trials on 48 random maps with the player walking past a group of 4).
+  They chase at 1.8x walking speed, faster than a fleeing boar (8.5 m/s), so about 90% of hunts end in a kill.
+  In the hunt sim (player walking past a group of 4, 48 random maps), 1.36x gives about 40%, 1.4x about 63%,
+  1.5x about 79%. Both speeds are dev sliders.
 - Sleepy followers (sleep under 25) head for the nearest dry land if they're in water, hop along the bottom, and
   hold off falling asleep until they're out (unless they hit the -40 limit).
 - Mountain lions: 3 per map, at least 90 m from camp, roaming alone. 120 HP (+/-20%), 10-15 damage every 2 s.

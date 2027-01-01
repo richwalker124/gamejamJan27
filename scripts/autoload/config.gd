@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.1 Alpha"
+const VERSION: String = "v0.1.2 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -120,7 +120,7 @@ var apples_per_tree_max: int = 3
 # --- Followers ---
 var follower_hunt_range: float = 14.0  # followers go after calm animals this close to them
 var follower_hunt_give_up: float = 10.0
-var follower_hunt_speed: float = 1.36  # chase speed multiplier: about 40% of hunts end in a kill (boars flee at 8.5 m/s)
+var follower_hunt_speed: float = 1.8  # chase speed multiplier (boars flee at 8.5 m/s). 1.36 gave about 40% kills in the sim
 var sleepy_threshold: float = 25.0    # followers with less sleep than this head out of the water
 
 # --- Map ---
