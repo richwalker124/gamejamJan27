@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.7 Alpha (Jan 1 2027)
+- Starting procreation raised to 550 (5.5x the original 100), about a 25.5% birth chance per pair per night,
+  so the tribe grows on its own over a long game. Chosen from 360 simulated games at 1x-6x
+  (5x levelled off around 9 members, 6x kept climbing). New dev slider: starting procreation (applies to a new tribe).
+
 ## v0.1.6 Alpha (Jan 1 2027)
 - Fixed: followers sometimes waded into lakes too deep to cross and drowned, or got stuck on the way home.
   Their "is this too deep to cross" check was skipped whenever their head dipped under while hopping in the

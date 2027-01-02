@@ -1,9 +1,9 @@
-# Design notes (v0.1.4 Alpha, Jan 1 2027)
+# Design notes (v0.1.7 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
 ## From the spec
-- Stats: Int 100, Lung 100 (= 10 s air), Str 10 (melee damage), Speed/Jump 100, Procreation 100, HP 100, Sleep 200.
+- Stats: Int 100, Lung 100 (= 10 s air), Str 10 (melee damage), Speed/Jump 100, Procreation 550 (5.5x the original 100, set Jan 1 from simulations), HP 100, Sleep 200.
   Every stat gets a bell-curve spread of up to +/-20% (extremes rare). Age starts 10-40 and dies at 100. Your chosen caveman ages 10-15 per day; everyone else ages 5-10,
   weighted toward 5 (about 41% roll 5, 9% roll 10, average about 7). All of these are dev sliders.
 - Weapons: stick +10 (10 hits), rock +5 (20 hits), club +15 (30), spear +30 (30). Sticks and rocks can be thrown

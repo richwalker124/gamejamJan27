@@ -3,7 +3,7 @@
 Caveman tribe survival game for the Asmongold AI Game Jam (Jan 2027). Built in **Godot 4.8** (GDScript).
 Placeholder art: capsules ("pills") in caveman colors, names over heads. No sound yet.
 
-**Current version: v0.1.6 Alpha** (shown bottom-right in game, on every menu and in the window title). See CHANGELOG.md.
+**Current version: v0.1.7 Alpha** (shown bottom-right in game, on every menu and in the window title). See CHANGELOG.md.
 
 ## Run it
 1. Open Godot 4.8, **Import**, pick this folder's `project.godot`.

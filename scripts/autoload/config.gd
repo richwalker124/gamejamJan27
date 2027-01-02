@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.6 Alpha"
+const VERSION: String = "v0.1.7 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -29,7 +29,7 @@ var base_int: float = 100.0
 var base_lung: float = 100.0          # 100 = 10 seconds of air
 var base_str: float = 10.0            # melee damage
 var base_speed: float = 100.0         # percent of walk speed / jump
-var base_procreation: float = 100.0
+var base_procreation: float = 550.0  # 5.5x the original 100: about 25.5% birth chance per pair per night at the start
 var base_hp: float = 100.0
 var age_min_start: int = 10
 var age_max_start: int = 40
@@ -235,6 +235,7 @@ const DEV_SLIDERS: Array = [
 	["apple_tree_chance", "Trees with apples (next map)", 0.0, 1.0, 0.05],
 	["mushroom_clump_max", "Mushrooms per clump (max, next map)", 1.0, 20.0, 1.0],
 	["follower_detour_time", "Followers walk around water after low air (s)", 0.0, 120.0, 5.0],
+	["base_procreation", "Starting procreation (new tribe)", 50.0, 1000.0, 10.0],
 	["procreation_chance_at_100", "Birth chance per pair at 100", 0.0, 0.5, 0.005],
 	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 0.5, 0.005],
 	["boar_groups", "Boar groups (next map)", 0.0, 40.0, 1.0],
