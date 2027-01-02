@@ -93,11 +93,12 @@ func end_of_stage() -> Dictionary:
 	men.shuffle()
 	women.shuffle()
 	var pairs: int = mini(men.size(), women.size())
+	var tribe_now: int = men.size() + women.size()
 	var babies: Array[CavemanData] = []
 	for i in pairs:
 		var a: CavemanData = men[i]
 		var b: CavemanData = women[i]
-		if randf() < Config.birth_chance(a.procreation, b.procreation):
+		if randf() < Config.birth_chance(a.procreation, b.procreation, tribe_now):
 			var kid := CavemanData.create_child(a, b)
 			babies.append(kid)
 			report["born"].append("%s (child of %s and %s)" % [kid.caveman_name, a.caveman_name, b.caveman_name])

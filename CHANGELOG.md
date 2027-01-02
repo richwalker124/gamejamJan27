@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.9 Alpha (Jan 2 2027)
+- Procreation reworked. The stat starts at 100 again, and the birth chance per pair follows diminishing returns:
+  50% x S / (S + 100), where S is the pair's average procreation (25% at 100, 33% at 200, 37.5% at 300).
+- Soft tribe limit at 25: from 15 members the birth chance eases down to 3% per pair at 25, and stays there past it.
+- Followers carrying a hide home now run at sprint speed.
+- New dev sliders: birth curve, curve ceiling, tribe soft limit, chance at the limit, where the limit eases in.
+- Tested in 420 simulated games against 5.5x: similar growth (about 12 members by day 12 in long games) and no game past 24.
+
 ## v0.1.8 Alpha (Jan 1 2027)
 - The automatic run home after picking up a hide is now 25% faster than sprinting (1.5 x 1.25 = about 1.9x walking speed,
   about 11 m/s on flat ground), so predators are less of a threat on the way back. It builds up like a sprint.

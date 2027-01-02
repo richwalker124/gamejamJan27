@@ -30,6 +30,22 @@ func _ready() -> void:
 		if str(a).begins_with("--proc="):
 			# Test only: multiply everyone's starting procreation stat (100 -> 200 or 300).
 			Config.base_procreation = 100.0 * float(str(a).substr(7))
+		if str(a).begins_with("--base="):
+			# Test only: birth chance per pair with both parents at 100 procreation; doubles at 200 each.
+			var b: float = float(str(a).substr(7))
+			Config.base_procreation = 100.0
+			Config.procreation_chance_at_100 = b
+			Config.procreation_chance_at_200 = b * 2.0
+		if str(a).begins_with("--at200="):
+			# Test only: birth chance per pair with both parents at 200 (sets the slope). Must come after --base.
+			Config.procreation_chance_at_200 = float(str(a).substr(8))
+		if str(a).begins_with("--curve="):
+			# Test only: procreation curve (soft = soft cap, dim = diminishing returns), stat back to 100.
+			Config.base_procreation = 100.0
+			Config.procreation_chance_at_100 = 0.25
+			Config.procreation_curve = 1 if str(a).substr(8) == "soft" else 2
+		if str(a).begins_with("--softlimit="):
+			Config.tribe_soft_limit = float(str(a).substr(12))
 		if str(a).begins_with("--forage="):
 			forage_time = float(str(a).substr(9))
 			strategy = "forage %ds" % int(forage_time)

@@ -541,7 +541,8 @@ func _ai_think(delta: float) -> Array:
 		AI.DONE:
 			return [Vector3.ZERO, 1.0]
 		AI.RETURN:
-			return [_steer_toward(world.camp_position), 1.0]
+			# Carrying a hide home: run at plain sprint speed (the player's own run home is faster).
+			return [_steer_toward(world.camp_position), Config.sprint_mult]
 		AI.GRAB_HIDE:
 			if player == null or not is_instance_valid(player) or not player.carrying_hide:
 				ai_state = AI.FOLLOW

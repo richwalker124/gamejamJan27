@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.8 Alpha"
+const VERSION: String = "v0.1.9 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -29,7 +29,7 @@ var base_int: float = 100.0
 var base_lung: float = 100.0          # 100 = 10 seconds of air
 var base_str: float = 10.0            # melee damage
 var base_speed: float = 100.0         # percent of walk speed / jump
-var base_procreation: float = 550.0  # 5.5x the original 100: about 25.5% birth chance per pair per night at the start
+var base_procreation: float = 100.0  # starting stat; with the chances below a new pair has about a 25% birth chance per night
 var base_hp: float = 100.0
 var age_min_start: int = 10
 var age_max_start: int = 40
@@ -45,8 +45,14 @@ var newborn_age_max: int = 15
 # --- Tribe growth ---
 var tribe_size_min: int = 4
 var tribe_size_max: int = 6
-var procreation_chance_at_100: float = 0.03  # per pair, both parents at 100
-var procreation_chance_at_200: float = 0.08  # per pair, both parents at 200
+var procreation_chance_at_100: float = 0.25  # per pair, both parents at 100
+var procreation_curve: int = 2  # 0 = straight line (at_100/at_200), 1 = soft cap, 2 = diminishing returns (default, Rich's pick Jan 2)
+var procreation_ceiling: float = 0.50   # curves 1 and 2 level off toward this
+var procreation_soft_cap_rate: float = 0.007   # curve 1: how fast it climbs toward the ceiling
+var tribe_soft_limit: float = 25.0  # 0 = off. Otherwise the birth chance eases down to tribe_limit_floor as the tribe nears this size
+var tribe_limit_floor: float = 0.03   # birth chance per pair at (and past) the soft limit
+var tribe_limit_start: float = 0.6    # easing starts at this share of the limit (15 of 25)
+var procreation_chance_at_200: float = 0.50  # per pair, both parents at 200 (so each point on either parent adds 0.125%)
 
 # --- Followers ---
 var follower_int_step: float = 20.0   # one follower per this much leader Int over 100
@@ -239,7 +245,12 @@ const DEV_SLIDERS: Array = [
 	["follower_detour_time", "Followers walk around water after low air (s)", 0.0, 120.0, 5.0],
 	["base_procreation", "Starting procreation (new tribe)", 50.0, 1000.0, 10.0],
 	["procreation_chance_at_100", "Birth chance per pair at 100", 0.0, 0.5, 0.005],
-	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 0.5, 0.005],
+	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 1.0, 0.005],
+	["procreation_curve", "Birth curve (0 line, 1 soft cap, 2 dimin.)", 0.0, 2.0, 1.0],
+	["procreation_ceiling", "Birth curve ceiling", 0.1, 1.0, 0.01],
+	["tribe_soft_limit", "Tribe soft limit (0 = off)", 0.0, 60.0, 1.0],
+	["tribe_limit_floor", "Birth chance at the limit", 0.0, 0.25, 0.005],
+	["tribe_limit_start", "Limit eases in from (share of limit)", 0.1, 1.0, 0.05],
 	["boar_groups", "Boar groups (next map)", 0.0, 40.0, 1.0],
 	["iso_zoom", "Isometric zoom", 10.0, 80.0, 1.0],
 	["pad_look_speed", "Controller look speed", 0.5, 8.0, 0.1],
@@ -279,8 +290,23 @@ func npc_age_gain() -> int:
 	return mini(lo + int(floor(r * float(hi - lo + 1))), hi)
 
 
-func birth_chance(proc_a: float, proc_b: float) -> float:
-	## Straight line through (both at 100 -> at_100) and (both at 200 -> at_200). No cap for now.
-	var per_point: float = (procreation_chance_at_200 - procreation_chance_at_100) / 200.0
-	var c: float = procreation_chance_at_100 + (proc_a + proc_b - 200.0) * per_point
+func birth_chance(proc_a: float, proc_b: float, tribe_size: int = 0) -> float:
+	var c: float
+	var s: float = (proc_a + proc_b) * 0.5   # the pair's average procreation
+	match procreation_curve:
+		1:
+			# Soft cap: 25% at 100 (with the default ceiling), climbs steadily, then settles under the ceiling.
+			c = procreation_ceiling - (procreation_ceiling - procreation_chance_at_100) * exp(-procreation_soft_cap_rate * (s - 100.0))
+		2:
+			# Diminishing returns: ceiling x S / (S + 100); 25% at 100 with a 50% ceiling, never reaches the ceiling.
+			c = procreation_ceiling * s / (s + 100.0)
+		_:
+			# Straight line through (both at 100 -> at_100) and (both at 200 -> at_200). No cap.
+			var per_point: float = (procreation_chance_at_200 - procreation_chance_at_100) / 200.0
+			c = procreation_chance_at_100 + (proc_a + proc_b - 200.0) * per_point
+	if tribe_soft_limit > 0.0 and tribe_size > 0:
+		# Soft tribe limit: from tribe_limit_start of the limit (15 of 25) the chance eases smoothly down to
+		# tribe_limit_floor (the original 3%) at the limit, and stays there past it. Never a hard stop.
+		var w: float = smoothstep(tribe_soft_limit * tribe_limit_start, tribe_soft_limit, float(tribe_size))
+		c = lerpf(c, minf(c, tribe_limit_floor), w)
 	return maxf(c, 0.0)

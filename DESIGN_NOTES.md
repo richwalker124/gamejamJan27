@@ -1,9 +1,9 @@
-# Design notes (v0.1.8 Alpha, Jan 1 2027)
+# Design notes (v0.1.9 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
 ## From the spec
-- Stats: Int 100, Lung 100 (= 10 s air), Str 10 (melee damage), Speed/Jump 100, Procreation 550 (5.5x the original 100, set Jan 1 from simulations), HP 100, Sleep 200.
+- Stats: Int 100, Lung 100 (= 10 s air), Str 10 (melee damage), Speed/Jump 100, Procreation 100, HP 100, Sleep 200.
   Every stat gets a bell-curve spread of up to +/-20% (extremes rare). Age starts 10-40 and dies at 100. Your chosen caveman ages 10-15 per day; everyone else ages 5-10,
   weighted toward 5 (about 41% roll 5, 9% roll 10, average about 7). All of these are dev sliders.
 - Weapons: stick +10 (10 hits), rock +5 (20 hits), club +15 (30), spear +30 (30). Sticks and rocks can be thrown
@@ -19,13 +19,20 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 - Hills: up to 20% slower uphill and 20% faster downhill, building and fading gradually (momentum carries through jumps).
 - Map: about 1 minute from center to edge at normal speed (720 m square), flat water level, one lake,
   a river (usually continuing out both sides of the lake), hills and prairie. New map every day.
-- Birth chance per man/woman pair: 3% with both at 100 procreation, 8% with both at 200 (straight line, no cap).
+- Birth chance per man/woman pair (diminishing returns, chosen Jan 2 from 420 simulated games): 50% x S / (S + 100),
+  where S is the pair's average procreation. 25% at 100, 30% at 150, 33% at 200, 37.5% at 300; never reaches 50%.
+- Soft tribe limit at 25: births are untouched up to 15 members, then the chance eases smoothly down to 3% per pair
+  at 25 members and stays at 3% past it. Sliders: curve (0 straight line, 1 soft cap, 2 diminishing), ceiling,
+  limit, the chance at the limit, and where the easing starts.
+- In testing, the tribe's average procreation stays near 100 over a game (only the leader and followers eat,
+  the leader ages out fastest, and newborns take their parents' average), so the curve matters less than the limit for now.
 - Weapon chance uses a **weapon score = average tribe Int x tribe size / 6**. So a 12-member tribe at 100 average Int
   scores 200: club 20%, spear 5%. 18 members score 300: club 50%, spear 20%. Below 200 the odds drop steeply, so a
   starting tribe of 4-6 sits around 0.3-1.3% for a club (real luck), 8 members about 4%, 10 members about 10%.
   Smarter tribes get there sooner (10 members at 120 Int also score 200). Divisor and steepness are dev sliders.
 - Newborns start at age 10-15 (young end of the 10-40 starting range).
 - Sprint (Shift): 1.5x speed, builds up at 4 m/s per second. Followers speed up to keep pace.
+- Followers carrying a hide home run at plain sprint speed (1.5x walking).
 - Running home with a hide (no free carrier): 1.25x sprint speed (about 11 m/s on flat ground), so lions (7.5) can't keep up. Slider: "Run home with hide (x sprint)".
 - Any hill can be climbed. Past a slope of 0.6 rise per meter you slow further, down to 30% speed on a near-cliff.
 - Apples: +1 Int. They lie under about 45% of trees (1-3 each), and a broken tree drops 0-2 more.
