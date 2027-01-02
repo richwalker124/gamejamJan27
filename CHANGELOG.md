@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.6 Alpha (Jan 1 2027)
+- Fixed: followers sometimes waded into lakes too deep to cross and drowned, or got stuck on the way home.
+  Their "is this too deep to cross" check was skipped whenever their head dipped under while hopping in the
+  shallows. It now goes by the depth of the ground under them.
+- Followers (and the auto-run home) that stop getting closer to their goal for 20 s try the other way around the
+  water, then walk straight.
+
 ## v0.1.5 Alpha (Jan 1 2027)
 - Fixed: a caveman killed by a mountain lion never counted as dead. A dead follower could stay "carrying" a hide
   (or be sent to take one from you), so the day never ended; a leader killed by a lion would freeze the day too.

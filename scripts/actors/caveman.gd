@@ -46,6 +46,9 @@ var _detour_sign: float = 1.0
 var _eyed_item: Pickup = null
 var _eyed_time: float = 0.0
 var _deep_check_timer: float = 0.0
+var _prog_best: float = 1e9      # closest we've been to the current goal (for the "am I getting anywhere" check)
+var _prog_timer: float = 0.0
+var _straight_timer: float = 0.0 # forced straight-line walking after a detour stopped making progress
 var _deep_check_result: bool = false
 var knock_vel: Vector3 = Vector3.ZERO
 var head_under: bool = false
@@ -644,9 +647,27 @@ func _steer_toward(target: Vector3) -> Vector3:
 	var dir: Vector3 = to.normalized()
 	if _sidestep > 0.0:
 		dir = dir.rotated(Vector3.UP, _sidestep_sign * PI * 0.5)
+	# Watchdog: if a detour hasn't brought us closer in 20 s, try the other side; after that, walk straight.
+	var dist_now: float = to.length()
+	var dt: float = get_physics_process_delta_time()
+	_straight_timer -= dt
+	if dist_now < _prog_best - 3.0 or dist_now > _prog_best + 60.0:
+		_prog_best = dist_now
+		_prog_timer = 0.0
+	else:
+		_prog_timer += dt
+		if _prog_timer > 20.0:
+			_prog_timer = 0.0
+			_prog_best = dist_now
+			if _straight_timer < -30.0:
+				_detour_sign = -_detour_sign
+				_straight_timer = 0.0
+			else:
+				_straight_timer = 20.0
 	# Normally straight through water. Walk around it instead when the deep part ahead is longer than
 	# one breath can cover, or for a while after nearly drowning.
-	if not head_under and (not is_player or auto_return or bot_target != null):
+	# (Judged by the ground under us, not by whether the head is under: hopping in the shallows dips it.)
+	if _straight_timer <= 0.0 and not _is_deep(global_position) and (not is_player or auto_return or bot_target != null):
 		var look: float = 5.0
 		var ahead: Vector3 = global_position + dir * look
 		if _is_deep(ahead) and (detour_timer > 0.0 or _deep_water_too_long(dir, target)):

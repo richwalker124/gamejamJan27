@@ -253,9 +253,9 @@ func _process(delta: float) -> void:
 				print("[test]   cross: the day ended (leader died?)")
 				phase = 15
 				return
-			if main.world.followers.size() > 0 and fmod(t, 3.0) < 0.017:
+			if main.world.followers.size() > 0 and fmod(t, 1.0) < 0.017:
 				var ff: Caveman = main.world.followers[0]
-				print("[test]   cross t=%.0f dist=%.0f y=%.1f water=%s hp=%.0f air=%.1f state=%d hs=%.1f floor=%s" % [t, ff.global_position.distance_to(main.world.player.global_position), ff.global_position.y, ff.in_water, ff.hp, ff.air, ff.ai_state, ff.hspeed, ff.is_on_floor()])
+				print("[test]   cross t=%.0f dist=%.0f y=%.1f water=%s hp=%.0f air=%.1f state=%d straight=%.1f deepcache=%s under=%s" % [t, ff.global_position.distance_to(main.world.player.global_position), ff.global_position.y, ff.in_water, ff.hp, ff.air, ff.ai_state, ff._straight_timer, ff._deep_check_result, ff.head_under])
 			elif main.world.followers.is_empty() and fmod(t, 3.0) < 0.017:
 				print("[test]   cross t=%.0f no followers left (drowned?)" % t)
 			if t > 90.0 and main.world.followers.size() > 0:
