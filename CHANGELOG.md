@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.1.8 Alpha (Jan 1 2027)
+- The automatic run home after picking up a hide is now 25% faster than sprinting (1.5 x 1.25 = about 1.9x walking speed,
+  about 11 m/s on flat ground), so predators are less of a threat on the way back. It builds up like a sprint.
+  New dev slider: run home with hide (x sprint).
+
 ## v0.1.7 Alpha (Jan 1 2027)
 - Starting procreation raised to 550 (5.5x the original 100), about a 25.5% birth chance per pair per night,
   so the tribe grows on its own over a long game. Chosen from 360 simulated games at 1x-6x

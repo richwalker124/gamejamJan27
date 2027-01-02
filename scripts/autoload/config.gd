@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.7 Alpha"
+const VERSION: String = "v0.1.8 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -68,6 +68,7 @@ var weapon_chance_cap: float = 0.95
 var walk_speed: float = 6.0           # m/s at Speed 100
 var sprint_mult: float = 1.5
 var sprint_accel: float = 4.0         # m/s per second while building up to sprint speed
+var return_speed_mult: float = 1.25   # auto-run home with a hide: this times sprint speed
 var jump_velocity: float = 7.0        # at Speed 100
 var gravity: float = 20.0
 var ground_accel: float = 30.0        # getting up to normal speed / stopping
@@ -209,6 +210,7 @@ const DEV_SLIDERS: Array = [
 	["newborn_age_max", "Newborn age (max)", 0.0, 40.0, 1.0],
 	["sprint_mult", "Sprint speed multiplier", 1.0, 3.0, 0.05],
 	["sprint_accel", "Sprint build-up (m/s per s)", 0.5, 20.0, 0.5],
+	["return_speed_mult", "Run home with hide (x sprint)", 1.0, 2.0, 0.05],
 	["steep_min_mult", "Speed on steepest climbs", 0.05, 1.0, 0.05],
 	["dev_boar_respawn", "Dev boar respawn (s)", 0.0, 60.0, 1.0],
 	["lion_count", "Mountain lions (next map)", 0.0, 20.0, 1.0],

@@ -204,6 +204,10 @@ func _physics_process(delta: float) -> void:
 			sprinting = Input.is_action_pressed("sprint")
 			if sprinting:
 				speed_mult = Config.sprint_mult
+			if auto_return:
+				# Running home with a hide: faster than a sprint, to stay ahead of predators.
+				sprinting = true
+				speed_mult = Config.sprint_mult * Config.return_speed_mult
 		else:
 			var r: Array = _ai_think(delta)
 			want_dir = r[0]

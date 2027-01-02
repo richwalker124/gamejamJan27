@@ -1,4 +1,4 @@
-# Design notes (v0.1.7 Alpha, Jan 1 2027)
+# Design notes (v0.1.8 Alpha, Jan 1 2027)
 
 All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
 
@@ -26,6 +26,7 @@ All numbers are in `scripts/autoload/config.gd`; most are on the F1 dev menu.
   Smarter tribes get there sooner (10 members at 120 Int also score 200). Divisor and steepness are dev sliders.
 - Newborns start at age 10-15 (young end of the 10-40 starting range).
 - Sprint (Shift): 1.5x speed, builds up at 4 m/s per second. Followers speed up to keep pace.
+- Running home with a hide (no free carrier): 1.25x sprint speed (about 11 m/s on flat ground), so lions (7.5) can't keep up. Slider: "Run home with hide (x sprint)".
 - Any hill can be climbed. Past a slope of 0.6 rise per meter you slow further, down to 30% speed on a near-cliff.
 - Apples: +1 Int. They lie under about 45% of trees (1-3 each), and a broken tree drops 0-2 more.
 - Followers hunt calm animals (boars) within 14 m, throw what they hold, and eat the meat. They only go after

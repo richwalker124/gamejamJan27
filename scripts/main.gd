@@ -28,6 +28,10 @@ func _ready() -> void:
 		var tester: Node = load("res://tests/autotest.gd").new()
 		tester.set("main", self)
 		add_child(tester)
+	if "--returnspeed" in OS.get_cmdline_user_args():
+		var rsp: Node = load("res://tests/return_speed.gd").new()
+		rsp.set("main", self)
+		add_child(rsp)
 	if "--returntest" in OS.get_cmdline_user_args():
 		var rt: Node = load("res://tests/return_test.gd").new()
 		rt.set("main", self)
