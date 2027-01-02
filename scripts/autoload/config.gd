@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.9 Alpha"
+const VERSION: String = "v0.1.10 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.
@@ -25,6 +25,7 @@ var force_wake_grace: float = 15.0     # seconds you stay up after a force-wake 
 
 # --- Stats (base values, before the +/-20% bell-curve spread) ---
 var stat_spread: float = 0.20
+var child_stat_spread: float = 0.10   # newborns: parents' average, +/-10% bell curve
 var base_int: float = 100.0
 var base_lung: float = 100.0          # 100 = 10 seconds of air
 var base_str: float = 10.0            # melee damage
@@ -248,6 +249,8 @@ const DEV_SLIDERS: Array = [
 	["procreation_chance_at_200", "Birth chance per pair at 200", 0.0, 1.0, 0.005],
 	["procreation_curve", "Birth curve (0 line, 1 soft cap, 2 dimin.)", 0.0, 2.0, 1.0],
 	["procreation_ceiling", "Birth curve ceiling", 0.1, 1.0, 0.01],
+	["stat_spread", "Stat spread, starting tribe (+/-)", 0.0, 0.5, 0.01],
+	["child_stat_spread", "Stat spread, newborns (+/-)", 0.0, 0.5, 0.01],
 	["tribe_soft_limit", "Tribe soft limit (0 = off)", 0.0, 60.0, 1.0],
 	["tribe_limit_floor", "Birth chance at the limit", 0.0, 0.25, 0.005],
 	["tribe_limit_start", "Limit eases in from (share of limit)", 0.1, 1.0, 0.05],

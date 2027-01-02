@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.10 Alpha (Jan 2 2027)
+- Newborns now vary +/-10% around their parents' average stats (was +/-20%). The starting tribe keeps +/-20%.
+  Both spreads are dev sliders.
+
 ## v0.1.9 Alpha (Jan 2 2027)
 - Procreation reworked. The stat starts at 100 again, and the birth chance per pair follows diminishing returns:
   50% x S / (S + 100), where S is the pair's average procreation (25% at 100, 33% at 200, 37.5% at 300).

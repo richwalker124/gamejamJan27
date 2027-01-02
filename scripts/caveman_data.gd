@@ -26,9 +26,11 @@ const NAME_END_M: Array = ["g", "k", "ok", "uk", "rr", "nk", "mm", "b", "d", "th
 const NAME_END_F: Array = ["a", "ga", "la", "ka", "mma", "na", "ra", "lu", "ba", "sha", "g", "k"]
 
 
-static func spread(base: float) -> float:
-	## Bell curve around base, never more than the spread (20%) either way. Extremes are rare.
-	var s: float = Config.stat_spread
+static func spread(base: float, s: float = -1.0) -> float:
+	## Bell curve around base, never more than the spread either way (20% for the starting tribe,
+	## 10% for newborns). Extremes are rare.
+	if s < 0.0:
+		s = Config.stat_spread
 	var r: float = clampf(randfn(0.0, s / 2.5), -s, s)
 	return base * (1.0 + r)
 
@@ -66,18 +68,18 @@ static func create_random(g: int) -> CavemanData:
 
 
 static func create_child(a: CavemanData, b: CavemanData) -> CavemanData:
-	## Average the two parents, then apply the same spread.
+	## Average the two parents, then apply the newborn spread (10% either way).
 	var c := CavemanData.new()
 	c.gender = Gender.MALE if randf() < 0.5 else Gender.FEMALE
 	c.caveman_name = random_name(c.gender)
 	c.color = a.color.lerp(b.color, 0.5).lerp(random_color(), 0.25)
-	c.intel = spread((a.intel + b.intel) * 0.5)
-	c.lung = spread((a.lung + b.lung) * 0.5)
-	c.strength = spread((a.strength + b.strength) * 0.5)
-	c.speed = spread((a.speed + b.speed) * 0.5)
-	c.procreation = spread((a.procreation + b.procreation) * 0.5)
-	c.hp_max = spread((a.hp_max + b.hp_max) * 0.5)
-	c.sleep_max = spread((a.sleep_max + b.sleep_max) * 0.5)
+	c.intel = spread((a.intel + b.intel) * 0.5, Config.child_stat_spread)
+	c.lung = spread((a.lung + b.lung) * 0.5, Config.child_stat_spread)
+	c.strength = spread((a.strength + b.strength) * 0.5, Config.child_stat_spread)
+	c.speed = spread((a.speed + b.speed) * 0.5, Config.child_stat_spread)
+	c.procreation = spread((a.procreation + b.procreation) * 0.5, Config.child_stat_spread)
+	c.hp_max = spread((a.hp_max + b.hp_max) * 0.5, Config.child_stat_spread)
+	c.sleep_max = spread((a.sleep_max + b.sleep_max) * 0.5, Config.child_stat_spread)
 	c.age = randi_range(mini(Config.newborn_age_min, Config.newborn_age_max), maxi(Config.newborn_age_min, Config.newborn_age_max))
 	return c
 
