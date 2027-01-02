@@ -1,6 +1,6 @@
 extends Node
 ## Game version shown on screen. Bump with every push.
-const VERSION: String = "v0.1.4 Alpha"
+const VERSION: String = "v0.1.5 Alpha"
 
 ## All tunable numbers live here. The dev menu (F1) edits these live.
 ## Distances are in meters (1 m is about 3.3 ft). Times are in seconds.

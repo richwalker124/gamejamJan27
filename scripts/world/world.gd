@@ -605,26 +605,8 @@ func player_took_hide(taker: Caveman, p: Pickup) -> void:
 	if was_dev:
 		_spawn_dev_hide()
 	taker.carrying_hide = true
-	var best: Caveman = null
-	var best_d: float = 1e9
-	for f in followers:
-		if not is_instance_valid(f):
-			continue
-		if f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM or f.ai_state == Caveman.AI.HUNT:
-			var d: float = f.global_position.distance_to(taker.global_position)
-			if d < best_d:
-				best = f
-				best_d = d
-	if best:
-		if best.ai_target and is_instance_valid(best.ai_target):
-			best.ai_target.claimed_by = null
-		best.ai_target = null
-		best.ai_prey = null
-		best.ai_state = Caveman.AI.GRAB_HIDE
-		toast("Got a mammoth hide! %s is coming to carry it home." % best.data.caveman_name)
-	else:
-		taker.auto_return = true
-		toast("Got a mammoth hide! No one left to carry it, heading home.")
+	toast("Got a mammoth hide!")
+	_assign_carrier(taker)
 
 
 func toast(msg: String) -> void:
@@ -676,9 +658,39 @@ func _on_player_died(c: Caveman) -> void:
 
 func _on_follower_died(c: Caveman) -> void:
 	toast("%s %s!" % [c.data.caveman_name, c.death_cause])
+	var was_grabbing: bool = c.ai_state == Caveman.AI.GRAB_HIDE
+	if c.carrying_hide:
+		# The hide they were carrying drops where they fell, so someone can pick it up again.
+		spawn_pickup("hide", terrain.ground_point(c.global_position.x, c.global_position.z))
 	Game.kill(c.data)
 	followers.erase(c)
 	c.queue_free()
+	if was_grabbing and is_instance_valid(player) and player.carrying_hide:
+		_assign_carrier(player)
+
+
+func _assign_carrier(taker: Caveman) -> void:
+	## Send the nearest free follower to take the hide, or run home yourself if nobody is free.
+	var best: Caveman = null
+	var best_d: float = 1e9
+	for f in followers:
+		if not is_instance_valid(f) or f.dead:
+			continue
+		if f.ai_state == Caveman.AI.FOLLOW or f.ai_state == Caveman.AI.FETCH_ITEM or f.ai_state == Caveman.AI.HUNT:
+			var d: float = f.global_position.distance_to(taker.global_position)
+			if d < best_d:
+				best = f
+				best_d = d
+	if best:
+		if best.ai_target and is_instance_valid(best.ai_target):
+			best.ai_target.claimed_by = null
+		best.ai_target = null
+		best.ai_prey = null
+		best.ai_state = Caveman.AI.GRAB_HIDE
+		toast("%s is coming to carry the hide home." % best.data.caveman_name)
+	else:
+		taker.auto_return = true
+		toast("No one left to carry it, heading home.")
 
 
 func successful_hides() -> int:

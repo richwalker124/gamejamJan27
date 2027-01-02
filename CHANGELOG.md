@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.5 Alpha (Jan 1 2027)
+- Fixed: a caveman killed by a mountain lion never counted as dead. A dead follower could stay "carrying" a hide
+  (or be sent to take one from you), so the day never ended; a leader killed by a lion would freeze the day too.
+  Found by the full-game simulations.
+- If a follower dies while coming for your hide, another free follower is sent (or you head home yourself).
+  If one dies carrying a hide, the hide drops where they fell.
+
 ## v0.1.4 Alpha (Jan 1 2027)
 - Follower pickup delay 0.5 s (was 1.5 s). They still leave items within 3 m of you alone.
 - Full-game simulation script (tests/run_sim.gd).

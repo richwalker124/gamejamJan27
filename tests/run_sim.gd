@@ -29,6 +29,9 @@ func _ready() -> void:
 			forage_time = float(str(a).substr(9))
 			strategy = "forage %ds" % int(forage_time)
 	Game.new_game()
+	# The HUD isn't needed headless and scans every pickup each frame; switch it off to run faster.
+	if main:
+		main.hud.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _pick_leader() -> void:
@@ -64,7 +67,17 @@ func _physics_process(delta: float) -> void:
 	t_day += delta
 	t_total += delta
 	if t_day > 1200.0 and not w.finished:
-		events.append("day %d: no way home after 20 min, ended it by hand" % Game.stage_number)
+		var pl: Caveman = w.player
+		var fs: Array = []
+		for f in w.followers:
+			if is_instance_valid(f):
+				fs.append("%s state %d asleep %s water %s hp %d dist %dm" % [f.data.caveman_name, f.ai_state, f.asleep, f.in_water, int(f.hp), int(f.global_position.distance_to(pl.global_position))])
+		var hides_left: int = 0
+		for n in get_tree().get_nodes_in_group("pickups"):
+			if (n as Pickup).kind == "hide":
+				hides_left += 1
+		events.append("day %d: no way home after 20 min, ended it by hand. player carrying %s auto %s asleep %s home %s water %s pos %s camp dist %dm; hides left %d; followers %s" % [
+			Game.stage_number, pl.carrying_hide, pl.auto_return, pl.asleep, w.player_home, pl.in_water, pl.global_position.round(), int(pl.global_position.distance_to(w.camp_position)), hides_left, fs])
 		stuck_days += 1
 		main._on_dev_action("end_stage")
 		return

@@ -25,6 +25,7 @@ var carrying_hide: bool = false
 var auto_return: bool = false    # player with a hide and no free carrier runs home by himself
 var home: bool = false
 var death_cause: String = "drowned"
+var dead: bool = false
 
 var ai_state: int = AI.FOLLOW
 var ai_target: Pickup = null
@@ -165,7 +166,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ main loop
 
 func _physics_process(delta: float) -> void:
-	if world == null or hp <= 0.0:
+	if world == null or dead:
 		return
 	var terrain: Terrain = world.terrain
 	in_water = global_position.y < Config.water_level - 0.2
@@ -174,7 +175,7 @@ func _physics_process(delta: float) -> void:
 	_update_sleep(delta)
 	_update_air(delta)
 	if hp <= 0.0:
-		died.emit(self)
+		_die()
 		return
 	attack_timer -= delta
 	detour_timer -= delta
@@ -327,10 +328,20 @@ func take_damage(amount: float, cause: String, from_pos: Vector3 = Vector3.INF) 
 			knock_vel = away.normalized() * Config.player_knockback
 	if asleep and not exhausted:
 		_wake()   # getting mauled wakes you up
-	if hp <= 0.0:
-		death_cause = cause
 	if is_player and world:
 		world.toast("Ouch! -%d HP" % roundi(amount))
+	if hp <= 0.0:
+		death_cause = cause
+		_die()
+
+
+func _die() -> void:
+	## Dying from any cause. (Before v0.1.5, a death from a lion's hit never reported itself, so the
+	## day could hang with a dead caveman still counted as carrying a hide.)
+	if dead:
+		return
+	dead = true
+	died.emit(self)
 
 
 func _update_air(delta: float) -> void:
