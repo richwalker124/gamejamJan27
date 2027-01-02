@@ -14,6 +14,8 @@ var events: Array = []
 var last_tribe: int = 0
 var done: bool = false
 var max_days: int = 200
+var known: Dictionary = {}     # tribe members seen so far, to count births exactly
+var births_total: int = 0
 var forage_time: float = 0.0   # seconds each day spent eating and hunting before going for hides
 var strategy: String = "rush"
 
@@ -25,6 +27,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if str(a).begins_with("--seed="):
 			seed(int(str(a).substr(7)))
+		if str(a).begins_with("--proc="):
+			# Test only: multiply everyone's starting procreation stat (100 -> 200 or 300).
+			Config.base_procreation = 100.0 * float(str(a).substr(7))
 		if str(a).begins_with("--forage="):
 			forage_time = float(str(a).substr(9))
 			strategy = "forage %ds" % int(forage_time)
@@ -59,6 +64,9 @@ func _physics_process(delta: float) -> void:
 		if Game.leader == null or not Game.leader.alive:
 			_pick_leader()
 		last_tribe = Game.alive_members().size()
+		if known.is_empty():
+			for c in Game.alive_members():
+				known[c] = true
 		main._start_stage()
 		main.world.stage_succeeded.connect(_on_day_end.bind(true))
 		main.world.stage_failed.connect(_on_fail)
@@ -164,6 +172,13 @@ func _on_fail(cause: String) -> void:
 
 func _log_day(hides: int, cause: String) -> void:
 	var members: Array[CavemanData] = Game.alive_members()
+	var born_today: int = 0
+	for c in members:
+		if not known.has(c):
+			if Game.stage_number > 0 and known.size() > 0:
+				born_today += 1
+			known[c] = true
+	births_total += born_today
 	var n: int = members.size()
 	var avg := {"int": 0.0, "str": 0.0, "spd": 0.0, "lung": 0.0, "proc": 0.0, "hp": 0.0}
 	for c in members:
@@ -176,8 +191,8 @@ func _log_day(hides: int, cause: String) -> void:
 	if n > 0:
 		for k in avg.keys():
 			avg[k] = float(avg[k]) / float(n)
-	var line: String = "day %d  %ds  hides %d (total %d)  tribe %d  avg int %.0f str %.1f spd %.0f lung %.0f proc %.0f hp %.0f  club %.1f%% spear %.1f%%  leader %s" % [
-		Game.stage_number, int(t_day), hides, Game.total_hides, n, avg["int"], avg["str"], avg["spd"], avg["lung"], avg["proc"], avg["hp"],
+	var line: String = "day %d  %ds  hides %d (total %d)  born %d  tribe %d  avg int %.0f str %.1f spd %.0f lung %.0f proc %.0f hp %.0f  club %.1f%% spear %.1f%%  leader %s" % [
+		Game.stage_number, int(t_day), hides, Game.total_hides, born_today, n, avg["int"], avg["str"], avg["spd"], avg["lung"], avg["proc"], avg["hp"],
 		Game.club_chance() * 100.0, Game.spear_chance() * 100.0, (Game.leader.caveman_name if Game.leader else "-")]
 	if cause != "":
 		line += "  LEADER " + cause.to_upper()
@@ -189,8 +204,8 @@ func _finish(won: bool) -> void:
 	done = true
 	var n: int = Game.alive_members().size()
 	print("[run] strategy ", strategy)
-	print("[run] RESULT %s after %d days, %.1f game minutes, tribe %d, hides %d, stuck days %d" % [
-		"WIN" if won else "LOSS", Game.stage_number, t_total / 60.0, n, Game.total_hides, stuck_days])
+	print("[run] RESULT %s after %d days, %.1f game minutes, tribe %d, hides %d, stuck days %d, births %d" % [
+		"WIN" if won else "LOSS", Game.stage_number, t_total / 60.0, n, Game.total_hides, stuck_days, births_total])
 	for e in events:
 		print("[run] note: ", e)
 	get_tree().quit()
